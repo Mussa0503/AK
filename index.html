@@ -3501,33 +3501,37 @@ function doExportCharCardPNG(char) {
       font-family:'JetBrains Mono',monospace;
       font-size:16px; font-weight:700;
     }
-    .skills-table {
-      width:100%;
-      border-collapse:collapse;
+    .skills-grid {
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:0 12px;
+    }
+    .skill-row {
+      display:flex;
+      justify-content:space-between;
+      align-items:baseline;
+      padding:5px 8px;
+      border-bottom:1px solid ${colors.lightBg};
       font-size:12px;
     }
-    .skills-table th {
-      font-family:'Inter',sans-serif;
-      font-size:9px; font-weight:600;
-      text-transform:uppercase;
-      letter-spacing:0.08em;
-      color:${colors.muted};
-      text-align:left;
-      padding:4px 8px;
-      border-bottom:1px solid ${colors.border};
+    .skill-row.occ {
+      background:${colors.lightBg};
     }
-    .skills-table td {
-      padding:4px 8px;
-      border-bottom:1px solid ${colors.lightBg};
+    .skill-row .sk-name {
+      font-family:'Inter',sans-serif;
+    }
+    .skill-row .sk-stats {
       font-family:'JetBrains Mono',monospace;
       font-size:11px;
+      flex-shrink:0;
     }
-    .skills-table .sk-name { font-family:'Inter',sans-serif; }
-    .skills-table .sk-occ {
+    .skill-row.occ .sk-name { font-weight:600; }
+    .skill-row .sk-occ-tag {
       color:${colors.accent};
       font-weight:700;
+      margin-left:3px;
     }
-    .skills-table tr:nth-child(even) td { background:${colors.lightBg}; }
+    .skill-row .sk-val { font-weight:700; }
     .bg-section {
       display:grid;
       grid-template-columns:1fr 1fr;
@@ -3561,16 +3565,15 @@ function doExportCharCardPNG(char) {
     }
   `;
 
-  // Build skill rows
+  // Build skill rows (2-column layout)
   const skillRows = SKILL_DEFS.map(s => {
     const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
     const isCore = coreSkillIds.includes(s.id);
     return `
-      <tr>
-        <td class="sk-name ${isCore ? 'sk-occ' : ''}">${s.name}${isCore ? ' ★' : ''}</td>
-        <td style="text-align:right;">${val}%</td>
-        <td style="text-align:right;color:${colors.muted}">${s.base}%</td>
-      </tr>
+      <div class="skill-row ${isCore ? 'occ' : ''}">
+        <span class="sk-name">${s.name}${isCore ? '<span class="sk-occ-tag">★</span>' : ''}</span>
+        <span class="sk-stats"><span class="sk-val">${val}%</span> <span style="color:${colors.muted}">/${s.base}%</span></span>
+      </div>
     `;
   }).join('');
 
@@ -3612,16 +3615,7 @@ function doExportCharCardPNG(char) {
         </div>
 
         <div class="section-title">技能</div>
-        <table class="skills-table">
-          <thead>
-            <tr>
-              <th style="width:40%">技能</th>
-              <th style="width:20%;text-align:right">当前</th>
-              <th style="width:20%;text-align:right">基础</th>
-            </tr>
-          </thead>
-          <tbody>${skillRows}</tbody>
-        </table>
+        <div class="skills-grid">${skillRows}</div>
 
         <div class="section-title">背景</div>
         <div class="bg-section">
@@ -3653,7 +3647,16 @@ function doExportCharCardPNG(char) {
     logging: false,
     width: 720,
     windowWidth: 800,
+    onclone: (clonedDoc) => {
+      // Force web fonts to load before snapshot
+      const styleEl = clonedDoc.createElement('style');
+      styleEl.textContent = `
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Lora:ital@0;1&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap');
+      `;
+      clonedDoc.head.appendChild(styleEl);
+    }
   }).then(canvas => {
+    // Combine into a tall image
     const link = document.createElement('a');
     link.download = `${char.name}_角色卡.png`;
     link.href = canvas.toDataURL('image/png');
