@@ -1,0 +1,4667 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>安科生成器 · TRPG 跑团创作工具</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='28' font-size='28'>🎲</text></svg>">
+<style>
+/* ============================================
+   FONT IMPORTS
+   ============================================ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Lora:ital,wght@0,400;0,600;1,400&display=block');
+
+/* ============================================
+   CSS VARIABLES — LIGHT THEME (Newsprint)
+   ============================================ */
+:root {
+  --bg: #F9F9F7;
+  --fg: #111111;
+  --muted: #E5E5E0;
+  --accent: #CC0000;
+  --border: #111111;
+  --neutral-100: #F5F5F5;
+  --neutral-200: #E5E5E5;
+  --neutral-400: #A3A3A3;
+  --neutral-500: #737373;
+  --neutral-600: #525252;
+  --neutral-700: #404040;
+  --card-bg: #F9F9F7;
+  --input-bg: transparent;
+  --input-focus-bg: #F0F0F0;
+  --msg-self-bg: #111111;
+  --msg-self-fg: #F9F9F7;
+  --msg-other-bg: #F0F0F0;
+  --msg-other-fg: #111111;
+  --msg-roll-bg: #F5F0E8;
+  --shadow-hover: 4px 4px 0px 0px #111111;
+  --font-serif: 'Playfair Display', 'Times New Roman', serif;
+  --font-body: 'Lora', Georgia, serif;
+  --font-sans: 'Inter', 'Helvetica Neue', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  --dot-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Cpath fill='%23111111' fill-opacity='0.04' d='M1 3h1v1H1V3zm2-2h1v1H3V1z'%3E%3C/path%3E%3C/svg%3E");
+}
+
+/* ============================================
+   DARK THEME
+   ============================================ */
+[data-theme="dark"] {
+  --bg: #1A1A1A;
+  --fg: #E8E8E4;
+  --muted: #333333;
+  --accent: #FF3333;
+  --border: #E8E8E4;
+  --neutral-100: #2A2A2A;
+  --neutral-200: #333333;
+  --neutral-400: #666666;
+  --neutral-500: #999999;
+  --neutral-600: #BBBBBB;
+  --neutral-700: #CCCCCC;
+  --card-bg: #222222;
+  --input-bg: transparent;
+  --input-focus-bg: #2A2A2A;
+  --msg-self-bg: #E8E8E4;
+  --msg-self-fg: #111111;
+  --msg-other-bg: #2A2A2A;
+  --msg-other-fg: #E8E8E4;
+  --msg-roll-bg: #2A2520;
+  --shadow-hover: 4px 4px 0px 0px #E8E8E4;
+  --dot-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Cpath fill='%23E8E8E4' fill-opacity='0.06' d='M1 3h1v1H1V3zm2-2h1v1H3V1z'%3E%3C/path%3E%3C/svg%3E");
+}
+
+/* ============================================
+   RESET & BASE
+   ============================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  background-image: var(--dot-pattern);
+  color: var(--fg);
+  line-height: 1.625;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ============================================
+   UTILITY CLASSES
+   ============================================ */
+.sharp-corners { border-radius: 0px !important; }
+.newsprint-texture {
+  position: relative;
+}
+.newsprint-texture::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(0deg, transparent 98%, rgba(0,0,0,0.02) 100%),
+    linear-gradient(90deg, transparent 98%, rgba(0,0,0,0.02) 100%);
+  background-size: 3px 3px;
+  pointer-events: none;
+  opacity: 0.5;
+  z-index: 0;
+}
+[data-theme="dark"] .newsprint-texture::before {
+  background-image:
+    linear-gradient(0deg, transparent 98%, rgba(255,255,255,0.03) 100%),
+    linear-gradient(90deg, transparent 98%, rgba(255,255,255,0.03) 100%);
+}
+.hard-shadow-hover {
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.hard-shadow-hover:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translate(-2px, -2px);
+}
+
+.font-serif { font-family: var(--font-serif); }
+.font-body { font-family: var(--font-body); }
+.font-sans { font-family: var(--font-sans); }
+.font-mono { font-family: var(--font-mono); }
+
+/* ============================================
+   LAYOUT — APP SHELL
+   ============================================ */
+#app {
+  max-width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  display: none;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.page.active {
+  display: flex;
+}
+
+/* ============================================
+   HEADER
+   ============================================ */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--bg);
+  border-bottom: 2px solid var(--border);
+  padding: 0 16px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color 0.3s ease;
+}
+
+.app-header .header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-header .header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-header h1 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.app-header .back-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--fg);
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--fg);
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.header-btn:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.header-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ============================================
+   HOME PAGE
+   ============================================ */
+#page-home {
+  padding-bottom: 80px;
+}
+
+.home-edition {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--muted);
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--neutral-500);
+}
+
+.home-hero {
+  padding: 32px 16px 24px;
+  text-align: center;
+  border-bottom: 4px solid var(--border);
+}
+.home-hero h1 {
+  font-family: var(--font-serif);
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+}
+.home-hero p {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  color: var(--neutral-500);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.story-list {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.story-list-empty {
+  text-align: center;
+  padding: 60px 20px;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  color: var(--neutral-500);
+  font-style: italic;
+}
+.story-list-empty::before {
+  content: '✧';
+  display: block;
+  font-size: 2rem;
+  margin-bottom: 16px;
+  color: var(--neutral-400);
+}
+
+.story-card {
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.story-card:hover {
+  background: var(--neutral-100);
+  box-shadow: var(--shadow-hover);
+  transform: translate(-2px, -2px);
+}
+.story-card-info h3 {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.story-card-info .meta {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--neutral-500);
+}
+.story-card .story-card-actions {
+  display: flex;
+  gap: 4px;
+}
+.story-card .story-card-actions button {
+  background: none;
+  border: 1px solid var(--border);
+  min-width: 36px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--fg);
+  transition: all 0.2s ease;
+  font-size: 0.75rem;
+}
+.story-card .story-card-actions button:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* ============================================
+   CHAT PAGE
+   ============================================ */
+#page-chat {
+  padding-bottom: 0;
+}
+
+.chat-header-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.chat-header-info h2 {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Message bubbles */
+.message {
+  max-width: 85%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: msgIn 0.2s ease-out;
+}
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.message.self {
+  align-self: flex-end;
+}
+.message.other {
+  align-self: flex-start;
+}
+.message.roll {
+  align-self: center;
+  max-width: 90%;
+}
+
+.message .msg-bubble {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  position: relative;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  font-size: 0.9rem;
+}
+.message.self .msg-bubble {
+  background: var(--msg-self-bg);
+  color: var(--msg-self-fg);
+}
+.message.other .msg-bubble {
+  background: var(--msg-other-bg);
+  color: var(--msg-other-fg);
+}
+.message.roll .msg-bubble {
+  background: var(--msg-roll-bg);
+  border: 1px solid var(--border);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 6px 20px;
+  line-height: 1.4;
+}
+
+/* Roll message label (project name) */
+.roll-label {
+  font-family: var(--font-sans);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg);
+  margin-bottom: 2px;
+}
+[data-theme="dark"] .message.roll .msg-bubble {
+  background: var(--msg-roll-bg);
+}
+
+.message .msg-meta {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--neutral-500);
+  padding: 0 4px;
+}
+.message.self .msg-meta {
+  text-align: right;
+}
+.message.other .msg-meta {
+  text-align: left;
+}
+
+.message .msg-character {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  padding: 0 4px 2px;
+}
+
+/* Roll result styling — flat horizontal layout */
+.roll-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.roll-result {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+.roll-detail {
+  font-size: 0.7rem;
+  color: var(--neutral-500);
+}
+.roll-check-result {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+}
+
+/* ============================================
+   CHAT INPUT AREA
+   ============================================ */
+.chat-input-area {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  border-top: 2px solid var(--border);
+  background: var(--bg);
+  padding: 8px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: background-color 0.3s ease;
+}
+
+.chat-toolbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chat-toolbar button {
+  background: none;
+  border: 1px solid var(--border);
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  transition: all 0.2s ease;
+  padding: 0 12px;
+  gap: 6px;
+}
+.chat-toolbar button:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.chat-toolbar button svg {
+  width: 18px;
+  height: 18px;
+}
+.chat-toolbar .toolbar-spacer {
+  flex: 1;
+}
+.chat-toolbar .current-char {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--neutral-600);
+}
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.chat-input-row textarea {
+  flex: 1;
+  background: var(--input-bg);
+  border: none;
+  border-bottom: 2px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  padding: 8px 4px 6px;
+  resize: none;
+  min-height: 40px;
+  max-height: 120px;
+  outline: none;
+  transition: background-color 0.2s ease;
+  border-radius: 0;
+  line-height: 1.5;
+}
+.chat-input-row textarea:focus {
+  background: var(--input-focus-bg);
+}
+.chat-input-row textarea::placeholder {
+  color: var(--neutral-400);
+  font-family: var(--font-body);
+  font-style: italic;
+}
+
+.chat-input-row .send-btn {
+  background: var(--fg);
+  border: 1px solid var(--fg);
+  color: var(--bg);
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.chat-input-row .send-btn:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+.chat-input-row .send-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ============================================
+   DICE MODAL
+   ============================================ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0,0,0,0.6);
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal-panel {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  width: 100%;
+  max-width: 500px;
+  max-height: 80dvh;
+  overflow-y: auto;
+  animation: slideUp 0.2s ease-out;
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 2px solid var(--border);
+}
+.modal-header h3 {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.modal-close {
+  background: none;
+  border: 1px solid var(--border);
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--fg);
+  transition: all 0.2s ease;
+}
+.modal-close:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.modal-body {
+  padding: 16px;
+}
+
+/* Quick dice grid */
+.dice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.dice-grid button {
+  background: none;
+  border: 1px solid var(--border);
+  padding: 14px 8px;
+  cursor: pointer;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 60px;
+}
+.dice-grid button:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.dice-grid button .dice-label {
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+
+.dice-custom-input {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.dice-custom-input input {
+  flex: 1;
+  background: var(--input-bg);
+  border: none;
+  border-bottom: 2px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  padding: 8px 4px;
+  outline: none;
+  transition: background-color 0.2s ease;
+  border-radius: 0;
+}
+.dice-custom-input input:focus {
+  background: var(--input-focus-bg);
+}
+.dice-custom-input button {
+  background: var(--fg);
+  border: 1px solid var(--fg);
+  color: var(--bg);
+  min-width: 60px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: all 0.2s ease;
+}
+.dice-custom-input button:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* Check panel */
+.check-section {
+  border-top: 1px solid var(--muted);
+  padding-top: 16px;
+  margin-top: 8px;
+}
+.check-section h4 {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 12px;
+  color: var(--neutral-600);
+}
+
+.check-form-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  align-items: flex-end;
+}
+.check-form-row select {
+  flex: 1;
+  background: var(--input-bg);
+  border: none;
+  border-bottom: 2px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 8px 4px;
+  outline: none;
+  cursor: pointer;
+  border-radius: 0;
+  transition: background-color 0.2s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.check-form-row select:focus {
+  background: var(--input-focus-bg);
+}
+.check-form-row select option {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.check-btn {
+  width: 100%;
+  background: var(--fg);
+  border: 1px solid var(--fg);
+  color: var(--bg);
+  min-height: 44px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: all 0.2s ease;
+}
+.check-btn:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.check-result-display {
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  margin-top: 10px;
+  text-align: center;
+  display: none;
+}
+.check-result-display.show {
+  display: block;
+}
+.check-result-display .check-value {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.3;
+}
+.check-result-display .check-label {
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--neutral-500);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+/* ============================================
+   CHARACTER SHEET MODAL
+   ============================================ */
+.char-sheet {
+  padding: 0;
+}
+.char-sheet-header {
+  padding: 16px;
+  border-bottom: 2px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.char-sheet-header .char-name {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+.stat-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--muted);
+  border-right: 1px solid var(--muted);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.stat-item:hover {
+  background: var(--neutral-100);
+}
+.stat-item:nth-child(even) {
+  border-right: none;
+}
+.stat-item .stat-label {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--neutral-600);
+}
+.stat-item .stat-value {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.stat-item .stat-edit {
+  display: none;
+  width: 70px;
+  background: var(--input-bg);
+  border: none;
+  border-bottom: 2px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: right;
+  padding: 2px 4px;
+  outline: none;
+  border-radius: 0;
+}
+.stat-item.editing .stat-value { display: none; }
+.stat-item.editing .stat-edit { display: block; }
+
+.derived-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-top: 2px solid var(--border);
+}
+.derived-stat {
+  text-align: center;
+  padding: 12px 8px;
+  border-right: 1px solid var(--muted);
+  border-bottom: 1px solid var(--muted);
+}
+.derived-stat:last-child { border-right: none; }
+.derived-stat .ds-label {
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--neutral-500);
+}
+.derived-stat .ds-value {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.char-sheet-footer {
+  padding: 12px 16px;
+  display: flex;
+  gap: 8px;
+  border-top: 1px solid var(--muted);
+}
+.char-sheet-footer button {
+  flex: 1;
+  background: none;
+  border: 1px solid var(--border);
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: all 0.2s ease;
+}
+.char-sheet-footer button:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* ============================================
+   CREATE/EDIT STORY MODAL
+   ============================================ */
+.create-story-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.create-story-form label {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--neutral-600);
+}
+.create-story-form input,
+.create-story-form textarea {
+  background: var(--input-bg);
+  border: none;
+  border-bottom: 2px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  padding: 8px 4px;
+  outline: none;
+  transition: background-color 0.2s ease;
+  border-radius: 0;
+  width: 100%;
+}
+.create-story-form input:focus,
+.create-story-form textarea:focus {
+  background: var(--input-focus-bg);
+}
+.create-story-form textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+.create-story-form .form-actions {
+  display: flex;
+  gap: 8px;
+}
+.create-story-form .form-actions button {
+  flex: 1;
+  min-height: 44px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: all 0.2s ease;
+}
+.create-story-form .form-actions .btn-primary {
+  background: var(--fg);
+  border: 1px solid var(--fg);
+  color: var(--bg);
+}
+.create-story-form .form-actions .btn-primary:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+.create-story-form .form-actions .btn-cancel {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--fg);
+}
+.create-story-form .form-actions .btn-cancel:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* ============================================
+   GUIDE OVERLAY (First-time tutorial)
+   ============================================ */
+.guide-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0,0,0,0.75);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.guide-overlay.open {
+  display: flex;
+}
+
+.guide-card {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  max-width: 480px;
+  width: 100%;
+  max-height: 80dvh;
+  overflow-y: auto;
+  animation: fadeIn 0.3s ease-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.guide-card-header {
+  padding: 20px 24px 12px;
+  border-bottom: 2px solid var(--border);
+}
+.guide-card-header h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.guide-card-body {
+  padding: 20px 24px;
+}
+.guide-card-body .guide-step {
+  margin-bottom: 20px;
+}
+.guide-card-body .guide-step .step-num {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  display: block;
+  margin-bottom: 4px;
+}
+.guide-card-body .guide-step h4 {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.guide-card-body .guide-step p {
+  font-size: 0.8rem;
+  color: var(--neutral-600);
+  line-height: 1.6;
+}
+.guide-card-body .guide-step code {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  background: var(--neutral-100);
+  padding: 1px 6px;
+  border: 1px solid var(--muted);
+}
+
+.guide-card-footer {
+  padding: 12px 24px 20px;
+  border-top: 1px solid var(--muted);
+  display: flex;
+  justify-content: flex-end;
+}
+.guide-card-footer button {
+  background: var(--fg);
+  border: 1px solid var(--fg);
+  color: var(--bg);
+  min-height: 44px;
+  padding: 0 24px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: all 0.2s ease;
+}
+.guide-card-footer button:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* ============================================
+   OVERFLOW MENU (story actions)
+   ============================================ */
+.overflow-menu {
+  position: relative;
+}
+.overflow-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 30;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  min-width: 180px;
+  box-shadow: var(--shadow-hover);
+}
+.overflow-dropdown.open {
+  display: block;
+}
+.overflow-dropdown button {
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--muted);
+  padding: 12px 16px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  transition: background 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.overflow-dropdown button:last-child {
+  border-bottom: none;
+}
+.overflow-dropdown button:hover {
+  background: var(--neutral-100);
+}
+
+/* ============================================
+   TOAST NOTIFICATIONS
+   ============================================ */
+.toast-container {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+.toast {
+  background: var(--fg);
+  color: var(--bg);
+  border: 1px solid var(--fg);
+  padding: 12px 20px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  animation: toastIn 0.3s ease-out;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================
+   ADD CHARACTER MODAL
+   ============================================ */
+.add-char-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.add-char-form label {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--neutral-600);
+}
+.add-char-form input {
+  background: var(--input-bg);
+  border: none;
+  border-bottom: 2px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  padding: 8px 4px;
+  outline: none;
+  transition: background-color 0.2s ease;
+  border-radius: 0;
+  width: 100%;
+}
+.add-char-form input:focus {
+  background: var(--input-focus-bg);
+}
+.add-char-form .form-actions {
+  display: flex;
+  gap: 8px;
+}
+.add-char-form .form-actions button {
+  flex: 1;
+  min-height: 44px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: all 0.2s ease;
+}
+.add-char-form .form-actions button:first-child {
+  background: var(--fg);
+  border: 1px solid var(--fg);
+  color: var(--bg);
+}
+.add-char-form .form-actions button:first-child:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+.add-char-form .form-actions button:last-child {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--fg);
+}
+.add-char-form .form-actions button:last-child:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* ============================================
+   SKILL SYSTEM
+   ============================================ */
+.sheet-tab {
+  background: none;
+  border: none;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  transition: all 0.2s ease;
+}
+.sheet-tab.active {
+  border-bottom: 2px solid var(--border) !important;
+}
+.sheet-tab:not(.active) {
+  color: var(--neutral-500);
+}
+.sheet-tab:hover {
+  color: var(--fg);
+}
+
+/* Skill category list */
+#skillsCategoryList {
+  padding: 4px 0;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.skill-category {
+  border-bottom: 1px solid var(--muted);
+}
+
+.skill-cat-header {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  user-select: none;
+}
+.skill-cat-header:hover {
+  background: var(--neutral-100);
+}
+
+.skill-cat-arrow {
+  font-size: 0.5rem;
+  margin-right: 8px;
+  color: var(--neutral-500);
+  width: 12px;
+  text-align: center;
+  transition: transform 0.2s ease;
+}
+
+.skill-cat-label {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  flex: 1;
+}
+
+.skill-cat-count {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--neutral-500);
+  background: var(--neutral-100);
+  border: 1px solid var(--muted);
+  padding: 0 6px;
+}
+
+.skill-cat-body {
+  padding: 0 16px 6px;
+}
+
+.skill-row {
+  display: flex;
+  align-items: center;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--muted);
+  gap: 8px;
+  transition: background 0.2s ease;
+}
+.skill-row:last-child {
+  border-bottom: none;
+}
+.skill-row:hover {
+  background: var(--neutral-100);
+}
+
+.skill-name {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  min-width: 80px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.skill-base {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--neutral-500);
+  min-width: 50px;
+}
+
+.skill-value {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  min-width: 50px;
+  text-align: right;
+  cursor: pointer;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+.skill-value:hover {
+  border-color: var(--border);
+  background: var(--neutral-100);
+}
+
+.skill-edit {
+  display: none;
+  width: 60px;
+  background: var(--input-bg);
+  border: none;
+  border-bottom: 2px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: right;
+  padding: 2px 4px;
+  outline: none;
+  border-radius: 0;
+}
+.skill-row.editing .skill-value { display: none; }
+.skill-row.editing .skill-edit { display: block; }
+
+.skill-occ-tag {
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 0 5px;
+  line-height: 1.6;
+  flex-shrink: 0;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (min-width: 768px) {
+  #app {
+    max-width: 768px;
+    margin: 0 auto;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    min-height: 100dvh;
+    box-shadow: 8px 0 0 0 rgba(0,0,0,0.03), -8px 0 0 0 rgba(0,0,0,0.03);
+  }
+  .home-hero h1 {
+    font-size: 3.5rem;
+  }
+  .stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .stat-item:nth-child(even) {
+    border-right: 1px solid var(--muted);
+  }
+  .stat-item:nth-child(4n) {
+    border-right: none;
+  }
+  .modal-panel {
+    margin-bottom: 40px;
+    border-radius: 0;
+  }
+  .modal-overlay {
+    align-items: center;
+  }
+  .dice-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .derived-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ============================================
+   SCROLLBAR
+   ============================================ */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--neutral-400);
+  border: 1px solid var(--border);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--neutral-500);
+}
+
+/* ============================================
+   Select character in chat header
+   ============================================ */
+.char-select-inline {
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  max-width: 120px;
+}
+.char-select-inline option {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* Export progress */
+.export-progress {
+  text-align: center;
+  padding: 20px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  color: var(--neutral-500);
+}
+
+/* Character list in chat */
+.char-list-section {
+  border-top: 1px solid var(--muted);
+  padding-top: 12px;
+  margin-top: 8px;
+}
+.char-list-section h4 {
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--neutral-500);
+  margin-bottom: 8px;
+}
+.char-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  margin: 0 4px 4px 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.char-chip:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.char-chip .chip-color {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--border);
+}
+
+/* Delete confirm */
+.delete-confirm {
+  text-align: center;
+  padding: 20px;
+}
+.delete-confirm p {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+  color: var(--neutral-600);
+}
+.delete-confirm .delete-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.delete-confirm .delete-actions button {
+  min-width: 100px;
+  min-height: 44px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: all 0.2s ease;
+}
+.delete-confirm .delete-actions .btn-danger {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--bg);
+}
+.delete-confirm .delete-actions .btn-danger:hover {
+  background: var(--bg);
+  color: var(--accent);
+}
+.delete-confirm .delete-actions .btn-cancel {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--fg);
+}
+.delete-confirm .delete-actions .btn-cancel:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* Navigation indicator dots */
+.page-indicator {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+}
+.page-indicator .dot {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.page-indicator .dot.active {
+  background: var(--fg);
+}
+
+/* Responsive font scaling */
+@media (max-width: 480px) {
+  .home-hero h1 { font-size: 2rem; }
+  .message { max-width: 92%; }
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- ==================== HEADER ==================== -->
+  <header class="app-header" id="appHeader">
+    <div class="header-left">
+      <button class="header-btn back-btn" id="backBtn" aria-label="返回" onclick="navigateTo('home')" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+      </button>
+      <h1 id="headerTitle">安科生成器</h1>
+    </div>
+    <div class="header-right" id="headerRight">
+      <button class="header-btn" id="themeToggle" aria-label="切换主题" onclick="toggleTheme()">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== HOME PAGE ==================== -->
+  <div id="page-home" class="page active">
+    <div class="home-edition">
+      <span>Vol. 1</span>
+      <span id="homeDate"></span>
+      <span>跑团创作工具</span>
+    </div>
+    <div class="home-hero">
+      <h1>安科生成器</h1>
+      <p>像聊天一样写故事 · 掷骰子 · 跑团创作</p>
+    </div>
+    <div class="story-list" id="storyList">
+      <!-- Stories rendered by JS -->
+    </div>
+    <div style="padding:16px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      <button class="header-btn" style="flex:1; max-width:200px; padding:0 24px;" onclick="showCreateStoryModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;margin-right:6px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        新建故事
+      </button>
+      <button class="header-btn" onclick="showGuide()" aria-label="帮助">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== CHAT PAGE ==================== -->
+  <div id="page-chat" class="page">
+    <div id="chatMessages" class="chat-messages">
+      <!-- Messages rendered by JS -->
+    </div>
+
+    <div class="chat-input-area">
+      <div class="chat-toolbar">
+        <button onclick="openDiceModal()" aria-label="掷骰子">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg>
+          骰子
+        </button>
+        <button onclick="openCheckModal()" aria-label="属性检定">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          属性
+        </button>
+        <button onclick="openSkillCheckModal()" aria-label="技能检定">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          技能
+        </button>
+        <button onclick="openCharListModal()" aria-label="角色">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          角色
+        </button>
+        <div class="toolbar-spacer"></div>
+        <select class="char-select-inline" id="charSelector" onchange="onCharSelectorChange(this.value)" aria-label="选择发言角色">
+          <option value="__narrator__">旁白</option>
+        </select>
+      </div>
+      <div class="chat-input-row">
+        <textarea id="chatInput" rows="1" placeholder="输入消息... 输入 .r 1d100 掷骰" onkeydown="onChatKeydown(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" onclick="sendMessage()" aria-label="发送">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- DICE MODAL -->
+<div class="modal-overlay" id="diceModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>🎲 掷骰子</h3>
+      <button class="modal-close" onclick="closeModal('diceModal')" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="dice-grid" id="diceGrid">
+        <button onclick="quickRoll('1d100')">
+          <span>1D100</span>
+          <span class="dice-label">百分骰</span>
+        </button>
+        <button onclick="quickRoll('1d20')">
+          <span>1D20</span>
+          <span class="dice-label">二十面</span>
+        </button>
+        <button onclick="quickRoll('1d12')">
+          <span>1D12</span>
+          <span class="dice-label">十二面</span>
+        </button>
+        <button onclick="quickRoll('1d10')">
+          <span>1D10</span>
+          <span class="dice-label">十面</span>
+        </button>
+        <button onclick="quickRoll('1d8')">
+          <span>1D8</span>
+          <span class="dice-label">八面</span>
+        </button>
+        <button onclick="quickRoll('1d6')">
+          <span>1D6</span>
+          <span class="dice-label">六面</span>
+        </button>
+        <button onclick="quickRoll('1d4')">
+          <span>1D4</span>
+          <span class="dice-label">四面</span>
+        </button>
+        <button onclick="quickRoll('3d6')">
+          <span>3D6</span>
+          <span class="dice-label">属性骰</span>
+        </button>
+        <button onclick="quickRoll('4d6k3')">
+          <span>4D6K3</span>
+          <span class="dice-label">取高</span>
+        </button>
+        <button onclick="quickRoll('2d20l1')">
+          <span>2D20L1</span>
+          <span class="dice-label">取低</span>
+        </button>
+        <button onclick="quickRoll('1d100!')">
+          <span>1D100!</span>
+          <span class="dice-label">爆炸骰</span>
+        </button>
+        <button onclick="quickRoll('3#1d20')">
+          <span>3#1D20</span>
+          <span class="dice-label">重复掷</span>
+        </button>
+      </div>
+
+      <div class="dice-custom-input">
+        <input type="text" id="customDiceInput" placeholder="例: 2d20k1+5" onkeydown="if(event.key==='Enter')customRoll()">
+        <button onclick="customRoll()">掷!</button>
+      </div>
+      <div style="font-family:var(--font-sans);font-size:0.6rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--neutral-500);">
+        支持: k(取高) l(取低) !(爆炸) #(重复) +-*/
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECK MODAL -->
+<div class="modal-overlay" id="checkModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>📋 COC 检定</h3>
+      <button class="modal-close" onclick="closeModal('checkModal')" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="check-section">
+        <h4>选择角色与属性</h4>
+        <div class="check-form-row">
+          <select id="checkCharSelect"><option value="">-- 选择角色 --</option></select>
+        </div>
+        <div class="check-form-row">
+          <select id="checkAttrSelect">
+            <option value="STR">力量 STR</option>
+            <option value="CON">体质 CON</option>
+            <option value="SIZ">体型 SIZ</option>
+            <option value="DEX">敏捷 DEX</option>
+            <option value="APP">外貌 APP</option>
+            <option value="INT">智力 INT</option>
+            <option value="POW">意志 POW</option>
+            <option value="EDU">教育 EDU</option>
+          </select>
+        </div>
+        <button class="check-btn" onclick="doCheck()">进行检定</button>
+        <div class="check-result-display" id="checkResult">
+          <div class="check-value" id="checkResultValue"></div>
+          <div class="check-label" id="checkResultLabel"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHARACTER LIST MODAL -->
+<div class="modal-overlay" id="charListModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>👥 角色管理</h3>
+      <button class="modal-close" onclick="closeModal('charListModal')" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body" id="charListBody">
+      <!-- Characters rendered by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- CHARACTER SHEET MODAL -->
+<div class="modal-overlay" id="charSheetModal">
+  <div class="modal-panel">
+    <div class="char-sheet">
+      <div class="char-sheet-header">
+        <span class="char-name" id="sheetCharName">角色名</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="sheet-tab active" id="sheetTabStats" onclick="switchSheetTab('stats')" style="border-bottom:2px solid var(--border);padding-bottom:2px;">属性</button>
+          <button class="sheet-tab" id="sheetTabSkills" onclick="switchSheetTab('skills')" style="padding-bottom:2px;">技能</button>
+          <button class="sheet-tab" id="sheetTabBg" onclick="switchSheetTab('bg')" style="padding-bottom:2px;">背景</button>
+          <button class="modal-close" onclick="closeModal('charSheetModal')" aria-label="关闭">✕</button>
+        </div>
+      </div>
+      <div id="sheetStatsPanel">
+        <div class="stats-grid" id="statsGrid">
+          <!-- Stats rendered by JS -->
+        </div>
+        <div class="derived-stats" id="derivedStats">
+          <!-- Derived stats rendered by JS -->
+        </div>
+        <div class="char-sheet-footer">
+          <button onclick="rerollAllStats()">一键重骰</button>
+          <button onclick="exportCharCard()">导出角色卡</button>
+          <button onclick="closeModal('charSheetModal')">关闭</button>
+        </div>
+      </div>
+      <div id="sheetSkillsPanel" style="display:none;">
+        <!-- Skills rendered by JS -->
+      </div>
+      <div id="sheetBgPanel" style="display:none;">
+        <!-- Background rendered by JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE STORY MODAL -->
+<div class="modal-overlay" id="createStoryModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>📖 新建故事</h3>
+      <button class="modal-close" onclick="closeModal('createStoryModal')" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="create-story-form">
+        <div>
+          <label for="newStoryTitle">故事标题</label>
+          <input type="text" id="newStoryTitle" placeholder="输入故事标题..." autocomplete="off">
+        </div>
+        <div>
+          <label for="newStoryDesc">简介（可选）</label>
+          <textarea id="newStoryDesc" placeholder="一段简短的简介..." rows="2"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" onclick="createStory()">创建</button>
+          <button class="btn-cancel" onclick="closeModal('createStoryModal')">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SKILLS CHECK MODAL -->
+<div class="modal-overlay" id="skillCheckModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>⚔️ 技能检定</h3>
+      <button class="modal-close" onclick="closeModal('skillCheckModal')" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="check-section">
+        <h4>选择角色与技能</h4>
+        <div class="check-form-row">
+          <select id="skillCheckChar"><option value="">-- 选择角色 --</option></select>
+        </div>
+        <div class="check-form-row">
+          <select id="skillCheckCat"><option value="">-- 选择分类 --</option></select>
+        </div>
+        <div class="check-form-row">
+          <select id="skillCheckSkill"><option value="">-- 选择技能 --</option></select>
+        </div>
+        <button class="check-btn" onclick="doSkillCheck()">进行技能检定</button>
+        <div class="check-result-display" id="skillCheckResult">
+          <div class="check-value" id="skillCheckResultValue"></div>
+          <div class="check-label" id="skillCheckResultLabel"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SKILL CALCULATOR MODAL -->
+<div class="modal-overlay" id="skillCalcModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>📊 技能点数计算器</h3>
+      <button class="modal-close" onclick="closeModal('skillCalcModal')" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body" id="skillCalcBody">
+      <!-- Rendered by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- OCCUPATION SELECTOR MODAL -->
+<div class="modal-overlay" id="occupationModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>💼 选择职业</h3>
+      <button class="modal-close" onclick="closeModal('occupationModal')" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="padding:0 0 12px;border-bottom:1px solid var(--muted);margin-bottom:12px;">
+        <input type="text" id="occSearchInput" placeholder="搜索职业..." oninput="filterOccupations(this.value)" style="width:100%;background:var(--input-bg);border:none;border-bottom:2px solid var(--border);color:var(--fg);font-family:var(--font-mono);font-size:0.8rem;padding:6px 4px;outline:none;border-radius:0;">
+      </div>
+      <div id="occList" style="max-height:55vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD CHARACTER MODAL -->
+<div class="modal-overlay" id="addCharModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>➕ 添加角色</h3>
+      <button class="modal-close" onclick="closeModal('addCharModal')" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="add-char-form">
+        <div>
+          <label for="newCharName">角色名称</label>
+          <input type="text" id="newCharName" placeholder="输入角色名..." autocomplete="off">
+        </div>
+        <div class="form-actions">
+          <button onclick="addCharacter()">添加</button>
+          <button onclick="closeModal('addCharModal')">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="deleteConfirmModal">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>⚠️ 确认删除</h3>
+      <button class="modal-close" onclick="closeModal('deleteConfirmModal')" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="delete-confirm">
+        <p id="deleteConfirmText">确定要删除此故事吗？此操作不可撤销。</p>
+        <div class="delete-actions">
+          <button class="btn-danger" id="deleteConfirmBtn">删除</button>
+          <button class="btn-cancel" onclick="closeModal('deleteConfirmModal')">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GUIDE OVERLAY -->
+<div class="guide-overlay" id="guideOverlay">
+  <div class="guide-card">
+    <div class="guide-card-header">
+      <h2>安科生成器 · 使用指南</h2>
+    </div>
+    <div class="guide-card-body">
+      <div class="guide-step">
+        <span class="step-num">Step 01</span>
+        <h4>📖 创建故事</h4>
+        <p>在首页点击「新建故事」，输入标题后即可开始你的跑团创作。所有数据自动保存在浏览器中，关闭页面不会丢失。</p>
+      </div>
+      <div class="guide-step">
+        <span class="step-num">Step 02</span>
+        <h4>💬 像聊天一样写故事</h4>
+        <p>在输入框中打字发送消息，用旁白口吻推进剧情。点击聊天栏右侧下拉框可切换角色发言。</p>
+      </div>
+      <div class="guide-step">
+        <span class="step-num">Step 03</span>
+        <h4>👥 角色管理</h4>
+        <p>点击「角色」按钮添加和管理角色。进入角色卡可查看<strong>属性</strong>（8 项核心属性 + 自动计算衍生属性）和<strong>技能</strong>（45 项 COC 技能，分类展示），属性值可一键重骰，技能值可内联编辑。</p>
+      </div>
+      <div class="guide-step">
+        <span class="step-num">Step 04</span>
+        <h4>🏆 技能培养</h4>
+        <p>在角色卡的「技能」页签点击「点数计算器」，使用职业点数 (EDU×4) 为角色分配技能点，支持 ±1/±5 微调。顶部实时显示点数余量。也可在技能列表中直接点击数值自由编辑。</p>
+      </div>
+      <div class="guide-step">
+        <span class="step-num">Step 05</span>
+        <h4>🎲 掷骰子</h4>
+        <p>点击「骰子」按钮打开快捷骰子面板，一键掷 1D100、3D6 等常用骰子。也支持高级骰法：<code>4d6k3</code> 取高、<code>2d20l1</code> 取低、<code>1d100!</code> 爆炸骰、<code>3#1d20</code> 重复掷。或直接输入 <code>.r 1d100+5</code> 一键掷骰。</p>
+      </div>
+      <div class="guide-step">
+        <span class="step-num">Step 06</span>
+        <h4>📋 属性检定</h4>
+        <p>点击「属性」按钮，选择角色与属性（力量/敏捷/意志等），自动按 COC 7th 规则判定：大失败 → 失败 → 普通成功 → 困难成功 → 极难成功。结果自动存入聊天记录。</p>
+      </div>
+      <div class="guide-step">
+        <span class="step-num">Step 07</span>
+        <h4>⚔️ 技能检定</h4>
+        <p>点击「技能」按钮，依次选择角色 → 技能分类 → 具体技能，快速进行技能检定。检定逻辑与属性相同，结果标注为「技能」类型。</p>
+      </div>
+      <div class="guide-step">
+        <span class="step-num">Step 08</span>
+        <h4>📤 导出备份</h4>
+        <p>在故事页面点击右上角「···」菜单，可导出 <strong>Markdown</strong>（适合发布到论坛）、<strong>JSON</strong>（完整数据备份，可恢复）、或 <strong>PNG 长图</strong>（适合截图分享）。</p>
+      </div>
+    </div>
+    <div class="guide-card-footer">
+      <button onclick="closeGuide()">开始使用</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============================================
+     JAVASCRIPT
+     ============================================ -->
+<script>
+// ============================================
+// DATA LAYER
+// ============================================
+const STORAGE_KEY = 'ankr_stories_v1';
+const THEME_KEY = 'ankr_theme';
+const GUIDE_SEEN_KEY = 'ankr_guide_seen';
+
+let state = {
+  stories: [],
+  currentStoryId: null,
+  currentCharId: null, // null = narrator
+  editingStatId: null,
+  pendingDeleteId: null,
+};
+
+// ─── WebSocket Multiplayer ───
+let ws = null;
+let wsConnected = false;
+let wsReconnectTimer = null;
+const WS_STORAGE_KEY = 'ankr_ws_url';
+
+function wsConnect(url) {
+  if (ws) { ws.close(); ws = null; }
+
+  if (!url) {
+    url = localStorage.getItem(WS_STORAGE_KEY) || 'ws://localhost:3000';
+  } else {
+    localStorage.setItem(WS_STORAGE_KEY, url);
+  }
+
+  try {
+    ws = new WebSocket(url);
+  } catch (e) {
+    showToast('联机连接失败: ' + e.message);
+    return;
+  }
+
+  wsConnected = false;
+  updateWsUI();
+
+  ws.onopen = () => {
+    wsConnected = true;
+    showToast('已连接到联机服务器');
+    updateWsUI();
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const msg = JSON.parse(event.data);
+      handleWsMessage(msg);
+    } catch (e) {}
+  };
+
+  ws.onclose = () => {
+    wsConnected = false;
+    ws = null;
+    updateWsUI();
+    // Auto reconnect after 5 seconds
+    if (wsReconnectTimer) clearTimeout(wsReconnectTimer);
+    wsReconnectTimer = setTimeout(() => {
+      const savedUrl = localStorage.getItem(WS_STORAGE_KEY);
+      if (savedUrl) {
+        wsConnect(savedUrl);
+      }
+    }, 5000);
+  };
+
+  ws.onerror = () => {
+    // onclose will fire after this
+  };
+}
+
+function wsDisconnect() {
+  if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+  localStorage.removeItem(WS_STORAGE_KEY);
+  if (ws) { ws.close(); ws = null; }
+  wsConnected = false;
+  updateWsUI();
+  showToast('已断开联机');
+}
+
+function handleWsMessage(msg) {
+  switch (msg.type) {
+    case 'init':
+    case 'update':
+      if (msg.data && msg.data.stories) {
+        state.stories = msg.data.stories;
+        // Overwrite localStorage with server state
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.stories));
+        // Re-render current page
+        const currentPage = document.querySelector('.page.active');
+        if (currentPage) {
+          const pageId = currentPage.id;
+          if (pageId === 'page-home') renderHome();
+          else if (pageId === 'page-chat') renderChat();
+        }
+      }
+      break;
+    case 'playerCount':
+      updateWsUI(msg.count, msg.players);
+      break;
+  }
+}
+
+function promptWsConnect() {
+  const url = prompt('输入联机服务器地址', localStorage.getItem(WS_STORAGE_KEY) || 'ws://localhost:3000');
+  if (url && url.trim()) {
+    wsConnect(url.trim());
+  }
+}
+
+function updateWsUI(count, players) {
+  const btn = document.getElementById('wsToggleBtn');
+  if (!btn) return;
+  if (wsConnected) {
+    const c = count !== undefined ? count : (ws ? 1 : 0);
+    btn.textContent = `🟢 ${c}人`;
+    btn.title = `已连接 · ${players ? players.join(', ') : ''}`;
+    btn.style.color = 'var(--fg)';
+  } else if (ws) {
+    btn.textContent = '🟡 连接中...';
+    btn.style.color = 'var(--neutral-500)';
+  } else {
+    btn.textContent = '⚪ 联机';
+    btn.style.color = 'var(--neutral-500)';
+  }
+}
+
+// Stats definitions for COC 7th
+const CORE_STATS = [
+  { id: 'STR', label: '力量', full: '力量 STR', roll: '3d6×5' },
+  { id: 'CON', label: '体质', full: '体质 CON', roll: '3d6×5' },
+  { id: 'SIZ', label: '体型', full: '体型 SIZ', roll: '(2d6+6)×5' },
+  { id: 'DEX', label: '敏捷', full: '敏捷 DEX', roll: '3d6×5' },
+  { id: 'APP', label: '外貌', full: '外貌 APP', roll: '3d6×5' },
+  { id: 'INT', label: '智力', full: '智力 INT', roll: '(2d6+6)×5' },
+  { id: 'POW', label: '意志', full: '意志 POW', roll: '3d6×5' },
+  { id: 'EDU', label: '教育', full: '教育 EDU', roll: '(2d6+6)×5' },
+];
+
+const DERIVED_STATS = [
+  { id: 'HP', label: '生命值 HP', calc: (s, age) => Math.floor((s.CON + s.SIZ) / 10) },
+  { id: 'SAN', label: '理智值 SAN', calc: (s, age) => s.POW },
+  { id: 'MOV', label: '移动力 MOV', calc: (s, age) => {
+    let mov = 8;
+    if (s.STR < s.SIZ && s.DEX < s.SIZ) mov = 7;
+    if (s.STR > s.SIZ && s.DEX > s.SIZ) mov = 9;
+    if (age) mov += age.movAdj;
+    return Math.max(1, mov);
+  }},
+  { id: 'DB', label: '伤害加值 DB', calc: (s) => {
+    const sum = s.STR + s.SIZ;
+    if (sum <= 64) return '-1D4';
+    if (sum <= 84) return '0';
+    if (sum <= 124) return '+1D4';
+    if (sum <= 164) return '+1D6';
+    return '+2D6';
+  }},
+  { id: 'BUILD', label: '体型 Build', calc: (s) => {
+    const sum = s.STR + s.SIZ;
+    if (sum <= 64) return '-2';
+    if (sum <= 84) return '-1';
+    if (sum <= 124) return '0';
+    if (sum <= 164) return '+1';
+    return '+2';
+  }},
+];
+
+// COC 7th Skill definitions
+const SKILL_CATEGORIES = [
+  { id: 'athletics',   label: '运动' },
+  { id: 'social',      label: '社交' },
+  { id: 'knowledge',   label: '知识' },
+  { id: 'combat',      label: '战斗' },
+  { id: 'perception',  label: '感知' },
+  { id: 'technique',   label: '技术' },
+  { id: 'survival',    label: '生存' },
+  { id: 'mystic',      label: '神秘' },
+];
+
+const SKILL_DEFS = [
+  // 🏃 运动
+  { id: 'climb',       name: '攀爬',      base: 20, category: 'athletics' },
+  { id: 'swim',        name: '游泳',      base: 20, category: 'athletics' },
+  { id: 'jump',        name: '跳跃',      base: 20, category: 'athletics' },
+  { id: 'throw',       name: '投掷',      base: 20, category: 'athletics' },
+  { id: 'dodge',       name: '闪避',      base: 20, category: 'athletics' },
+  { id: 'dive',        name: '潜水',      base: 1,  category: 'athletics' },
+  // 💬 社交
+  { id: 'persuade',    name: '说服',      base: 10, category: 'social' },
+  { id: 'fast-talk',   name: '话术',      base: 5,  category: 'social' },
+  { id: 'intimidate',  name: '恐吓',      base: 15, category: 'social' },
+  { id: 'psychology',  name: '心理学',    base: 5,  category: 'social' },
+  { id: 'charm',       name: '魅惑',      base: 15, category: 'social' },
+  { id: 'credit',      name: '信用',      base: 15, category: 'social' },
+  { id: 'perform',     name: '表演',      base: 5,  category: 'social' },
+  // 📚 知识
+  { id: 'history',     name: '历史',      base: 5,  category: 'knowledge' },
+  { id: 'library',     name: '图书馆',    base: 20, category: 'knowledge' },
+  { id: 'occult',      name: '神秘学',    base: 5,  category: 'knowledge' },
+  { id: 'appraisal',   name: '估价',      base: 5,  category: 'knowledge' },
+  { id: 'computer',    name: '计算机',    base: 5,  category: 'knowledge' },
+  { id: 'pharmacy',    name: '药学',      base: 1,  category: 'knowledge' },
+  { id: 'medicine',    name: '医学',      base: 1,  category: 'knowledge' },
+  { id: 'first-aid',   name: '急救',      base: 30, category: 'knowledge' },
+  { id: 'archaeology', name: '考古',      base: 1,  category: 'knowledge' },
+  { id: 'anthropology',name: '人类学',    base: 1,  category: 'knowledge' },
+  { id: 'law',         name: '法律',      base: 5,  category: 'knowledge' },
+  { id: 'science',     name: '科学',      base: 1,  category: 'knowledge' },
+  { id: 'accountancy', name: '会计',      base: 5,  category: 'knowledge' },
+  { id: 'foreign-lang',name: '外语',      base: 1,  category: 'knowledge' },
+  { id: 'natural-hist',name: '博物学',    base: 10, category: 'knowledge' },
+  { id: 'psychoanaly', name: '精神分析',  base: 1,  category: 'knowledge' },
+  // ⚔️ 战斗
+  { id: 'fighting',    name: '格斗',      base: 25, category: 'combat' },
+  { id: 'firearms',    name: '射击',      base: 20, category: 'combat' },
+  { id: 'handgun',     name: '手枪',      base: 20, category: 'combat' },
+  { id: 'rifle',       name: '步枪',      base: 25, category: 'combat' },
+  { id: 'submachine',  name: '冲锋枪',    base: 15, category: 'combat' },
+  { id: 'melee',       name: '剑/刀',     base: 20, category: 'combat' },
+  // 👁 感知
+  { id: 'spot-hidden', name: '侦查',      base: 25, category: 'perception' },
+  { id: 'listen',      name: '聆听',      base: 20, category: 'perception' },
+  { id: 'track',       name: '追踪',      base: 10, category: 'perception' },
+  // 🔧 技术
+  { id: 'elec-repair', name: '电气维修',  base: 10, category: 'technique' },
+  { id: 'mech-repair', name: '机械维修',  base: 10, category: 'technique' },
+  { id: 'drive',       name: '驾驶',      base: 20, category: 'technique' },
+  { id: 'heavy-mach',  name: '重型机械',  base: 1,  category: 'technique' },
+  { id: 'disguise',    name: '乔装',      base: 5,  category: 'technique' },
+  { id: 'forgery',     name: '伪造',      base: 5,  category: 'technique' },
+  { id: 'locksmith',   name: '锁匠',      base: 1,  category: 'technique' },
+  { id: 'art-craft',   name: '艺术与手艺',base: 5,  category: 'technique' },
+  { id: 'sleight',     name: '妙手',      base: 5,  category: 'technique' },
+  // 🌲 生存
+  { id: 'stealth',     name: '潜行',      base: 20, category: 'survival' },
+  { id: 'survival',    name: '生存',      base: 10, category: 'survival' },
+  { id: 'navigate',    name: '导航',      base: 10, category: 'survival' },
+  { id: 'animal',      name: '驯兽',      base: 5,  category: 'survival' },
+  { id: 'ride',        name: '骑乘',      base: 5,  category: 'survival' },
+  // 🌌 神秘
+  { id: 'cthulhu',     name: '克苏鲁神话',base: 0,  category: 'mystic' },
+  { id: 'nature',      name: '自然',      base: 10, category: 'mystic' },
+];
+
+// COC 7th Occupation definitions
+// skillIds: special slots — __any1/2/3/4 = N项其他个人或时代特长, __social1/2 = N项社交技能
+const OCCUPATION_DEFS = [
+  { id:'accountant',     name:'会计师',       creditRange:'30-70', keyAttrs:['EDU'], skills:['accountancy','law','library','listen','persuade','spot-hidden','__any2'] },
+  { id:'acrobat',        name:'杂技演员',     creditRange:'9-20',  keyAttrs:['DEX'], skills:['climb','dodge','jump','throw','spot-hidden','swim','__any2'] },
+  { id:'actor-theatre',  name:'演员(戏剧)',   creditRange:'9-40',  keyAttrs:['APP'], skills:['art-craft','disguise','fighting','history','__social2','psychology','__any1'] },
+  { id:'actor-film',     name:'演员(电影)',   creditRange:'20-90', keyAttrs:['APP'], skills:['art-craft','disguise','drive','__social2','psychology','__any2'] },
+  { id:'agency-det',     name:'事务所侦探',   creditRange:'20-45', keyAttrs:['STR','DEX'], skills:['__social1','fighting','firearms','law','library','psychology','stealth','track'] },
+  { id:'alienist',       name:'精神病医生(古典)',creditRange:'10-60',keyAttrs:['EDU'], skills:['law','listen','medicine','foreign-lang','psychoanaly','psychology','science','__any1'] },
+  { id:'animal-trainer', name:'动物训练师',   creditRange:'10-40', keyAttrs:['APP','POW'], skills:['jump','listen','natural-hist','psychology','science','stealth','track','__any1'] },
+  { id:'antiquarian',    name:'文物学家',     creditRange:'30-70', keyAttrs:['EDU'], skills:['appraisal','art-craft','history','library','foreign-lang','__social1','spot-hidden','__any1'] },
+  { id:'antique-dealer', name:'古董商',       creditRange:'30-50', keyAttrs:['EDU'], skills:['accountancy','appraisal','drive','__social2','history','library','navigate'] },
+  { id:'archaeologist',  name:'考古学家',     creditRange:'10-40', keyAttrs:['EDU'], skills:['appraisal','archaeology','history','foreign-lang','library','spot-hidden','mech-repair','navigate'] },
+  { id:'architect',      name:'建筑师',       creditRange:'30-70', keyAttrs:['EDU'], skills:['accountancy','art-craft','law','foreign-lang','computer','persuade','psychology','science'] },
+  { id:'artist',         name:'艺术家',       creditRange:'9-50',  keyAttrs:['DEX','POW'], skills:['art-craft','history','__social1','foreign-lang','psychology','spot-hidden','__any2'] },
+  { id:'asylum-attend',  name:'精神病院护工', creditRange:'8-20',  keyAttrs:['STR','DEX'], skills:['dodge','fighting','first-aid','__social2','listen','psychology','stealth'] },
+  { id:'athlete',        name:'运动员',       creditRange:'9-70',  keyAttrs:['STR','DEX'], skills:['climb','jump','fighting','ride','__social1','swim','throw','__any1'] },
+  { id:'author',         name:'作家',         creditRange:'9-30',  keyAttrs:['EDU'], skills:['art-craft','history','library','natural-hist','foreign-lang','foreign-lang','psychology','__any1'] },
+  { id:'bartender',      name:'酒保',         creditRange:'8-25',  keyAttrs:['APP'], skills:['accountancy','__social2','fighting','listen','psychology','spot-hidden','__any1'] },
+  { id:'big-game-hunter',name:'猎人',         creditRange:'20-50', keyAttrs:['STR','DEX'], skills:['firearms','listen','natural-hist','navigate','foreign-lang','science','stealth','track'] },
+  { id:'bookseller',     name:'书商',         creditRange:'20-40', keyAttrs:['EDU'], skills:['accountancy','appraisal','drive','history','library','foreign-lang','foreign-lang','__social1'] },
+  { id:'bounty-hunter',  name:'赏金猎人',     creditRange:'9-30',  keyAttrs:['STR','DEX'], skills:['drive','elec-repair','fighting','__social1','law','psychology','track','stealth'] },
+  { id:'boxer',          name:'拳击手/摔跤手',creditRange:'9-60',  keyAttrs:['STR'], skills:['dodge','fighting','intimidate','jump','psychology','spot-hidden','__any2'] },
+  { id:'butler',         name:'管家/男仆/女仆',creditRange:'9-40', keyAttrs:['EDU'], skills:['accountancy','appraisal','first-aid','listen','foreign-lang','psychology','spot-hidden','__any1'] },
+  { id:'clergy',         name:'神职人员',     creditRange:'9-60',  keyAttrs:['EDU'], skills:['accountancy','history','library','listen','foreign-lang','__social1','psychology','__any1'] },
+  { id:'programmer',     name:'程序员',       creditRange:'10-70', keyAttrs:['EDU'], skills:['computer','elec-repair','elec-repair','library','science','spot-hidden','__any2'] },
+  { id:'hacker',         name:'黑客/骇客',    creditRange:'10-70', keyAttrs:['EDU'], skills:['computer','elec-repair','elec-repair','library','spot-hidden','__social1','__any2'] },
+  { id:'cowboy',         name:'牛仔',         creditRange:'9-20',  keyAttrs:['STR','DEX'], skills:['dodge','fighting','first-aid','jump','ride','survival','throw','track'] },
+  { id:'craftsman',      name:'工匠',         creditRange:'10-40', keyAttrs:['DEX'], skills:['accountancy','art-craft','art-craft','mech-repair','natural-hist','spot-hidden','__any2'] },
+  { id:'criminal-assassin',name:'罪犯·刺客', creditRange:'30-60', keyAttrs:['STR','DEX'], skills:['disguise','elec-repair','fighting','firearms','locksmith','mech-repair','stealth','psychology'] },
+  { id:'criminal-bank',  name:'罪犯·银行劫匪',creditRange:'5-75', keyAttrs:['STR','DEX'], skills:['drive','elec-repair','fighting','firearms','intimidate','locksmith','heavy-mach','__any1'] },
+  { id:'criminal-thug',  name:'罪犯·打手/暴徒',creditRange:'5-30',keyAttrs:['STR'], skills:['drive','fighting','firearms','__social2','psychology','stealth','spot-hidden'] },
+  { id:'criminal-thief', name:'罪犯·窃贼',   creditRange:'5-40',  keyAttrs:['DEX'], skills:['appraisal','climb','elec-repair','listen','locksmith','sleight','stealth','spot-hidden'] },
+  { id:'criminal-conman',name:'罪犯·欺诈师', creditRange:'10-65', keyAttrs:['APP'], skills:['appraisal','art-craft','law','listen','__social2','psychology','sleight'] },
+  { id:'criminal-solo',  name:'罪犯·独行罪犯',creditRange:'5-65', keyAttrs:['DEX','APP'], skills:['art-craft','appraisal','__social1','fighting','locksmith','stealth','psychology','spot-hidden'] },
+  { id:'criminal-molls', name:'罪犯·女飞贼(古典)',creditRange:'10-80',keyAttrs:['APP'], skills:['art-craft','__social2','fighting','drive','listen','stealth','__any1'] },
+  { id:'criminal-fence', name:'罪犯·赃物贩子',creditRange:'20-40',keyAttrs:['APP'], skills:['accountancy','appraisal','art-craft','history','__social1','library','spot-hidden','__any1'] },
+  { id:'criminal-forger',name:'罪犯·赝造者', creditRange:'20-60', keyAttrs:['EDU'], skills:['accountancy','appraisal','art-craft','history','library','spot-hidden','sleight','__any1'] },
+  { id:'criminal-smuggler',name:'罪犯·走私者',creditRange:'20-60',keyAttrs:['DEX','APP'], skills:['firearms','listen','navigate','__social1','drive','psychology','sleight','spot-hidden'] },
+  { id:'criminal-punk',  name:'罪犯·混混',   creditRange:'3-10',  keyAttrs:['STR','DEX'], skills:['climb','__social1','fighting','firearms','jump','sleight','stealth','throw'] },
+  { id:'cult-leader',    name:'教团首领',     creditRange:'30-60', keyAttrs:['EDU'], skills:['accountancy','__social2','occult','psychology','spot-hidden','__any2'] },
+  { id:'debunker',       name:'除魅师(现代)', creditRange:'20-50', keyAttrs:['EDU'], skills:['__social2','drive','fighting','history','occult','psychology','stealth'] },
+  { id:'designer',       name:'设计师',       creditRange:'20-60', keyAttrs:['EDU'], skills:['accountancy','art-craft','art-craft','computer','mech-repair','psychology','spot-hidden','__any1'] },
+  { id:'dilettante',     name:'业余艺术爱好者',creditRange:'50-99',keyAttrs:['APP'], skills:['art-craft','firearms','foreign-lang','ride','__social1','__any3'] },
+  { id:'diver',          name:'潜水员',       creditRange:'9-30',  keyAttrs:['DEX'], skills:['dive','first-aid','mech-repair','drive','science','spot-hidden','swim','__any1'] },
+  { id:'doctor',         name:'医生',         creditRange:'30-80', keyAttrs:['EDU'], skills:['first-aid','medicine','foreign-lang','psychology','science','science','__any2'] },
+  { id:'driftter',       name:'流浪者',       creditRange:'0-5',   keyAttrs:['APP','DEX','STR'], skills:['climb','jump','listen','navigate','__social1','stealth','__any2'] },
+  { id:'driver-chauffeur',name:'司机·私人司机',creditRange:'10-40',keyAttrs:['DEX'], skills:['drive','__social2','listen','mech-repair','navigate','spot-hidden','__any1'] },
+  { id:'driver-truck',   name:'司机·货车司机',creditRange:'9-20', keyAttrs:['STR','DEX'], skills:['accountancy','drive','listen','__social1','mech-repair','navigate','psychology','__any1'] },
+  { id:'driver-taxi',    name:'司机·出租车司机',creditRange:'9-30',keyAttrs:['DEX'], skills:['accountancy','drive','elec-repair','fast-talk','mech-repair','navigate','spot-hidden','__any1'] },
+  { id:'editor',         name:'编辑',         creditRange:'10-30', keyAttrs:['EDU'], skills:['accountancy','history','foreign-lang','__social2','psychology','spot-hidden','__any1'] },
+  { id:'gov-official',   name:'政府官员',     creditRange:'50-90', keyAttrs:['APP'], skills:['charm','history','intimidate','fast-talk','listen','foreign-lang','persuade','psychology'] },
+  { id:'engineer',       name:'工程师',       creditRange:'30-60', keyAttrs:['EDU'], skills:['art-craft','elec-repair','library','mech-repair','heavy-mach','science','science','__any1'] },
+  { id:'entertainer',    name:'艺人',         creditRange:'9-70',  keyAttrs:['APP'], skills:['art-craft','disguise','__social2','listen','psychology','__any2'] },
+  { id:'explorer',       name:'探险家',       creditRange:'55-80', keyAttrs:['APP','DEX','STR'], skills:['climb','firearms','history','jump','natural-hist','navigate','foreign-lang','survival'] },
+  { id:'farmer',         name:'农民',         creditRange:'9-30',  keyAttrs:['STR','DEX'], skills:['art-craft','drive','__social1','mech-repair','natural-hist','heavy-mach','track','__any1'] },
+  { id:'fed-man',        name:'联邦探员',     creditRange:'20-40', keyAttrs:['EDU'], skills:['drive','fighting','firearms','law','persuade','stealth','spot-hidden','__any1'] },
+  { id:'firefighter',    name:'消防员',       creditRange:'9-30',  keyAttrs:['STR','DEX'], skills:['climb','dodge','drive','first-aid','jump','mech-repair','heavy-mach','throw'] },
+  { id:'foreign-corresp',name:'驻外记者',     creditRange:'10-40', keyAttrs:['EDU'], skills:['history','foreign-lang','foreign-lang','listen','__social2','psychology','__any1'] },
+  { id:'forensic',       name:'法医',         creditRange:'40-60', keyAttrs:['EDU'], skills:['foreign-lang','library','medicine','persuade','science','science','spot-hidden'] },
+  { id:'gambler',        name:'赌徒',         creditRange:'8-50',  keyAttrs:['DEX','APP'], skills:['accountancy','art-craft','__social2','listen','psychology','sleight','spot-hidden'] },
+  { id:'gangster-boss',  name:'黑帮老大',     creditRange:'60-95', keyAttrs:['APP'], skills:['fighting','firearms','law','listen','__social2','psychology','spot-hidden'] },
+  { id:'gangster-hood',  name:'黑帮马仔',     creditRange:'9-20',  keyAttrs:['STR','DEX'], skills:['drive','fighting','firearms','__social2','psychology','__any2'] },
+  { id:'gentleman',      name:'绅士/淑女',    creditRange:'40-90', keyAttrs:['APP'], skills:['art-craft','__social2','firearms','history','foreign-lang','navigate','ride'] },
+  { id:'hobo',           name:'游民',         creditRange:'0-5',   keyAttrs:['DEX','APP'], skills:['art-craft','climb','jump','listen','locksmith','navigate','stealth','__any1'] },
+  { id:'handy-man',      name:'勤杂护工',     creditRange:'6-15',  keyAttrs:['STR'], skills:['elec-repair','__social1','fighting','first-aid','listen','mech-repair','psychology','stealth'] },
+  { id:'journalist-inv', name:'调查记者',     creditRange:'9-30',  keyAttrs:['EDU'], skills:['art-craft','__social1','history','library','foreign-lang','psychology','__any2'] },
+  { id:'journalist-rep', name:'通讯记者',     creditRange:'9-30',  keyAttrs:['EDU'], skills:['art-craft','history','listen','foreign-lang','__social1','psychology','stealth','spot-hidden'] },
+  { id:'judge',          name:'法官',         creditRange:'50-80', keyAttrs:['EDU'], skills:['history','intimidate','law','library','listen','foreign-lang','persuade','psychology'] },
+  { id:'lab-assistant',  name:'实验室助理',   creditRange:'10-30', keyAttrs:['EDU'], skills:['computer','elec-repair','foreign-lang','science','science','spot-hidden','__any1'] },
+  { id:'laborer-unskilled',name:'非熟练工人', creditRange:'9-30',  keyAttrs:['STR','DEX'], skills:['drive','elec-repair','fighting','first-aid','mech-repair','heavy-mach','throw','__any1'] },
+  { id:'lumberjack',     name:'伐木工',       creditRange:'9-30',  keyAttrs:['STR','DEX'], skills:['climb','dodge','fighting','first-aid','jump','mech-repair','natural-hist','throw'] },
+  { id:'miner',          name:'矿工',         creditRange:'9-30',  keyAttrs:['STR','DEX'], skills:['climb','science','jump','mech-repair','heavy-mach','stealth','spot-hidden','__any1'] },
+  { id:'lawyer',         name:'律师',         creditRange:'30-80', keyAttrs:['EDU'], skills:['accountancy','law','library','__social2','psychology','__any2'] },
+  { id:'librarian',      name:'图书馆管理员', creditRange:'9-35',  keyAttrs:['EDU'], skills:['accountancy','library','foreign-lang','foreign-lang','__any4'] },
+  { id:'mechanic',       name:'技师',         creditRange:'9-40',  keyAttrs:['EDU'], skills:['art-craft','climb','drive','elec-repair','mech-repair','heavy-mach','__any2'] },
+  { id:'military-officer',name:'军官',        creditRange:'20-70', keyAttrs:['STR','DEX'], skills:['accountancy','firearms','navigate','first-aid','__social2','psychology','__any1'] },
+  { id:'missionary',     name:'传教士',       creditRange:'0-30',  keyAttrs:['APP'], skills:['art-craft','first-aid','mech-repair','medicine','natural-hist','__social1','__any2'] },
+  { id:'mountaineer',    name:'登山家',       creditRange:'30-60', keyAttrs:['STR','DEX'], skills:['climb','first-aid','jump','listen','navigate','foreign-lang','survival','track'] },
+  { id:'museum-worker',  name:'博物馆管理员', creditRange:'10-30', keyAttrs:['EDU'], skills:['accountancy','appraisal','archaeology','history','library','occult','foreign-lang','spot-hidden'] },
+  { id:'musician',       name:'音乐家',       creditRange:'9-30',  keyAttrs:['DEX','POW'], skills:['art-craft','__social1','listen','psychology','__any4'] },
+  { id:'nurse',          name:'护士',         creditRange:'9-30',  keyAttrs:['EDU'], skills:['first-aid','listen','medicine','__social1','psychology','science','science','spot-hidden'] },
+  { id:'occultist',      name:'神秘学家',     creditRange:'9-65',  keyAttrs:['EDU'], skills:['anthropology','history','library','__social1','occult','foreign-lang','science','__any1'] },
+  { id:'outdoorsman',    name:'旅行家',       creditRange:'5-20',  keyAttrs:['STR','DEX'], skills:['firearms','first-aid','listen','natural-hist','navigate','spot-hidden','survival','track'] },
+  { id:'parapsychologist',name:'超心理学家',  creditRange:'9-30',  keyAttrs:['EDU'], skills:['anthropology','art-craft','history','library','occult','foreign-lang','psychology','__any1'] },
+  { id:'pharmacist',     name:'药剂师',       creditRange:'35-75', keyAttrs:['EDU'], skills:['accountancy','first-aid','foreign-lang','library','__social1','psychology','science','science'] },
+  { id:'photographer',   name:'摄影师',       creditRange:'9-30',  keyAttrs:['EDU'], skills:['art-craft','__social1','psychology','science','stealth','spot-hidden','__any2'] },
+  { id:'photo-journalist',name:'摄影记者',    creditRange:'10-30', keyAttrs:['EDU'], skills:['art-craft','climb','__social1','foreign-lang','psychology','science','__any2'] },
+  { id:'pilot',          name:'飞行员',       creditRange:'20-70', keyAttrs:['DEX'], skills:['elec-repair','mech-repair','navigate','heavy-mach','drive','science','__any2'] },
+  { id:'pilot-stunt',    name:'特技飞行员',   creditRange:'30-60', keyAttrs:['EDU'], skills:['accountancy','elec-repair','listen','mech-repair','navigate','drive','spot-hidden','__any1'] },
+  { id:'police-detective',name:'警探',        creditRange:'20-50', keyAttrs:['STR','DEX'], skills:['art-craft','firearms','law','listen','__social1','psychology','spot-hidden','__any1'] },
+  { id:'police-patrol',  name:'巡警',         creditRange:'9-30',  keyAttrs:['STR','DEX'], skills:['fighting','firearms','first-aid','__social1','law','psychology','spot-hidden','drive'] },
+  { id:'private-detective',name:'私家侦探',   creditRange:'9-30',  keyAttrs:['STR','DEX'], skills:['art-craft','disguise','law','library','__social1','psychology','spot-hidden','__any1'] },
+  { id:'professor',      name:'教授',         creditRange:'20-70', keyAttrs:['EDU'], skills:['library','foreign-lang','foreign-lang','psychology','__any4'] },
+  { id:'prospector',     name:'淘金客',       creditRange:'0-10',  keyAttrs:['STR','DEX'], skills:['climb','first-aid','history','mech-repair','navigate','science','spot-hidden','__any1'] },
+  { id:'sex-worker',     name:'性工作者',     creditRange:'5-50',  keyAttrs:['APP'], skills:['art-craft','__social2','dodge','psychology','sleight','stealth','__any1'] },
+  { id:'psychiatrist',   name:'精神病学家',   creditRange:'30-80', keyAttrs:['EDU'], skills:['foreign-lang','listen','medicine','persuade','psychoanaly','psychology','science','science'] },
+  { id:'psychologist',   name:'心理学家',     creditRange:'10-40', keyAttrs:['EDU'], skills:['accountancy','library','listen','persuade','psychoanaly','psychology','__any2'] },
+  { id:'researcher',     name:'研究员',       creditRange:'9-30',  keyAttrs:['EDU'], skills:['history','library','__social1','foreign-lang','spot-hidden','__any3'] },
+  { id:'sailor-navy',    name:'军舰海员',     creditRange:'9-30',  keyAttrs:['EDU'], skills:['elec-repair','fighting','firearms','first-aid','navigate','drive','survival','swim'] },
+  { id:'sailor-merchant',name:'民船海员',     creditRange:'20-40', keyAttrs:['EDU'], skills:['first-aid','mech-repair','natural-hist','navigate','__social1','drive','spot-hidden','swim'] },
+  { id:'salesperson',    name:'推销员',       creditRange:'9-40',  keyAttrs:['APP'], skills:['accountancy','__social2','drive','listen','psychology','stealth','__any1'] },
+  { id:'scientist',      name:'科学家',       creditRange:'9-50',  keyAttrs:['EDU'], skills:['science','science','computer','foreign-lang','foreign-lang','__social1','spot-hidden'] },
+  { id:'secretary',      name:'秘书',         creditRange:'9-30',  keyAttrs:['DEX','APP'], skills:['accountancy','art-craft','__social2','foreign-lang','computer','psychology','__any1'] },
+  { id:'shop-owner',     name:'店老板',       creditRange:'20-40', keyAttrs:['DEX','APP'], skills:['accountancy','__social2','elec-repair','listen','mech-repair','psychology','spot-hidden'] },
+  { id:'soldier',        name:'士兵/海军陆战队',creditRange:'9-30',keyAttrs:['STR','DEX'], skills:['climb','dodge','fighting','firearms','stealth','survival','first-aid','foreign-lang'] },
+  { id:'spy',            name:'间谍',         creditRange:'20-60', keyAttrs:['DEX','APP'], skills:['art-craft','firearms','listen','foreign-lang','__social1','psychology','sleight','stealth'] },
+  { id:'student',        name:'学生/实习生',  creditRange:'5-10',  keyAttrs:['EDU'], skills:['foreign-lang','library','listen','__any3','__any2'] },
+  { id:'stuntman',       name:'替身演员',     creditRange:'10-50', keyAttrs:['STR','DEX'], skills:['climb','dodge','elec-repair','fighting','first-aid','jump','swim','ride'] },
+  { id:'tribal-member',  name:'部落成员',     creditRange:'0-15',  keyAttrs:['STR','DEX'], skills:['climb','fighting','listen','natural-hist','occult','spot-hidden','swim','survival'] },
+  { id:'undertaker',     name:'殡葬师',       creditRange:'20-40', keyAttrs:['EDU'], skills:['accountancy','drive','__social1','history','occult','psychology','science','science'] },
+  { id:'union-activist', name:'工会活动家',   creditRange:'5-50',  keyAttrs:['EDU'], skills:['accountancy','__social2','fighting','law','listen','heavy-mach','psychology'] },
+  { id:'waiter',         name:'服务生',       creditRange:'9-20',  keyAttrs:['DEX','APP'], skills:['accountancy','art-craft','dodge','listen','__social2','psychology','__any1'] },
+  { id:'white-collar',   name:'白领职员/主管',creditRange:'9-20',  keyAttrs:['EDU'], skills:['accountancy','foreign-lang','law','computer','listen','__social1','__any2'] },
+  { id:'middle-manager', name:'中高层管理人员',creditRange:'20-80',keyAttrs:['EDU'], skills:['accountancy','foreign-lang','law','__social2','psychology','__any2'] },
+  { id:'zealot',         name:'狂热者',       creditRange:'0-30',  keyAttrs:['APP','POW'], skills:['history','__social2','psychology','stealth','__any3'] },
+  { id:'zookeeper',      name:'饲养员',       creditRange:'9-40',  keyAttrs:['EDU'], skills:['animal','accountancy','dodge','first-aid','natural-hist','medicine','science','science'] },
+];
+
+// Age groups and their stat adjustments (relative to base 20-39)
+const AGE_GROUPS = [
+  { id:'15-19', label:'15-19 岁', eduAdj:-5, sizStrAdj:-5, appAdj:0, dexConStrAdj:0, movAdj:0, eduChecks:0, desc:'EDU-5, STR+SIZ-5, 幸运骰奖励' },
+  { id:'20-39', label:'20-39 岁', eduAdj:0,  sizStrAdj:0,  appAdj:0, dexConStrAdj:0, movAdj:0, eduChecks:1, desc:'基础属性' },
+  { id:'40-49', label:'40-49 岁', eduAdj:0,  sizStrAdj:0,  appAdj:-5, dexConStrAdj:-5, movAdj:-1, eduChecks:2, desc:'STR+CON+DEX-5, APP-5, MOV-1' },
+  { id:'50-59', label:'50-59 岁', eduAdj:0,  sizStrAdj:0,  appAdj:-10, dexConStrAdj:-10, movAdj:-2, eduChecks:3, desc:'STR+CON+DEX-10, APP-10, MOV-2' },
+  { id:'60-69', label:'60-69 岁', eduAdj:0,  sizStrAdj:0,  appAdj:-15, dexConStrAdj:-20, movAdj:-3, eduChecks:4, desc:'STR+CON+DEX-20, APP-15, MOV-3' },
+  { id:'70-79', label:'70-79 岁', eduAdj:0,  sizStrAdj:0,  appAdj:-20, dexConStrAdj:-40, movAdj:-4, eduChecks:4, desc:'STR+CON+DEX-40, APP-20, MOV-4' },
+  { id:'80-89', label:'80-89 岁', eduAdj:0,  sizStrAdj:0,  appAdj:-25, dexConStrAdj:-80, movAdj:-5, eduChecks:4, desc:'STR+CON+DEX-80, APP-25, MOV-5' },
+];
+
+// Background data for random character generation
+const BACKGROUND_DEFS = {
+  trait: {
+    label: '个人特质',
+    items: ['慷慨大方（如小费大手､及时雨､慈善家）','善待动物（如爱猫人士､农场出生､与马同舞）','梦想家（如惯常异想天开､预言家､创造者）','享乐者（如派对大师､酒吧醉汉､"放纵到死"）','冒险家（如扑克脸､任何事都来一遍､活在生死边缘）','好厨艺（如烤得一手好蛋糕､无米之炊都能做好､优雅的食神）','万人迷（如长袖善舞､甜言蜜语､电眼乱放）','忠心在我（如背负自己的朋友､从未破誓､为信念而死）','良好名声（如最好的聊天对象､虔信圣徒､不惧任何危险）','雄心壮志（如梦想远大､渴求一切､成为 BOSS）']
+  },
+  belief: {
+    label: '思想信念',
+    items: ['你信仰并祈并一位大能（如毗沙门天､耶稣基督､海尔·塞拉西一世）','人类无需上帝（如坚定的无神论者､人文主义者､世俗主义者）','科学万能！科学万岁！你将选择其中之一（如进化论､低温学､太空探索）','命中注定（如因果报应､种姓系统､超自然存在）','社团或秘密结社的一员（如共济会､女协､匿名者）','社会坏掉了，而你将成为正义的伙伴（如毒品､暴力､种族歧视）','神秘依然在（如占星术､招魂术､塔罗）','诸君，我喜欢政治（如保守党､共产党､自由党）','"金钱就是力量，我的朋友，我将竭尽全力获取我能看到的一切。"','竞选者/激进主义者（如女权运动人､平等主义家､工会权柄）']
+  },
+  importantPerson: {
+    label: '重要之人',
+    items: ['父辈（如母亲､父亲､继母）','祖父辈（如外祖母､祖父）','兄弟（如妹妹､半血亲妹妹､无血缘妹妹）','孩子（儿子或女儿）','另一半（如配偶､未婚夫､爱人）','那位指引你人生技能的人（如教师､师傅､父亲）','青梅竹马（如同学､邻居､幼驯染）','名人､偶像或英雄（如电影明星､政治家､音乐家）','游戏中一位调查员','游戏中一位 NPC']
+  },
+  importantReason: {
+    label: '重要之因',
+    items: ['你欠了他们人情（如经济､困难时期的庇护､第一份工作）','他们教会了你一些东西（如技能､如何去爱､如何成为男子汉）','他们给了你生命的意义（如你渴望成为他们那样的人､你苦苦追寻着他们､你想让他们高兴）','你曾害了他们，而现在寻求救赎（如偷窃钱财､举报行踪､拒绝救助）','同甘共苦（如你们共同经历过困难时期､你们携手成长､共同度过战争）','你想向他们证明自己（如求职､成就）','崇拜（如名声､魅力､工作）','后悔（如你本应死在他们面前､背弃誓言､你在可以助人之时驻足不前）','你试图证明你比他们更出色（如懒惰､酗酒､冷漠）','他们扰乱了你的人生，而你寻求复仇（如复仇､分离）']
+  },
+  preciousPlace: {
+    label: '宝贵之地',
+    items: ['你最爱的学府（如中学､大学）','你的故乡（如乡下老家､小村镇､大都市）','相识初恋之处（如音乐会､度假村､核弹避难所）','静思之地（如图书馆､你的乡土别墅､钓场）','社交之地（如绅士俱乐部､地方酒吧､叔叔的家）','联系你思想/信念的场所（如小教堂､麦加､巨石阵）','重要之人的坟墓（如另一半､孩子､爱人）','家族所在（如乡下小屋､租屋､幼年的孤儿院）','生命中最高兴时的所在（如初吻时坐着的公园长椅､大学）','工作地点（如办公室､图书馆､银行）']
+  },
+  preciousItem: {
+    label: '宝贵之物',
+    items: ['与你得意技相关之物（如华服､假 ID 卡､青铜指虎）','职业必需品（如医疗包､汽车､撬锁器）','童年的遗留物（如漫画书､随身小刀､幸运币）','逝者遗物（如烛堡､钱包里的遗照､信）','重要之人给予之物（如戒指､日志､地图）','收藏品（如撤票､标本､记录）','你发掘而不知真相的东西（如橱柜里找到的未知语言信件､从父亲继承来的来源不明的风琴､花园里挖出来的奇妙银球）','体育用品（如球棒､签名棒球､鱼竿）','武器（如半自动左轮､老旧的猎用来福､靴刃）','宠物（如狗､猫､乌龟）']
+  }
+};
+
+function getAgeAdjustedStats(char) {
+  const base = char.stats;
+  const age = AGE_GROUPS.find(a => a.id === (char.ageGroup || '20-39'));
+  if (!age) return base;
+  return {
+    STR: Math.max(1, base.STR + age.dexConStrAdj), // STR uses combined adj
+    CON: Math.max(1, base.CON + age.dexConStrAdj),
+    SIZ: Math.max(1, base.SIZ + age.sizStrAdj),
+    DEX: Math.max(1, base.DEX + age.dexConStrAdj),
+    APP: Math.max(1, base.APP + age.appAdj),
+    INT: base.INT,
+    POW: base.POW,
+    EDU: Math.min(99, base.EDU + age.eduAdj),
+  };
+}
+
+function generateStats() {
+  const roll = (n, sides) => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += Math.floor(Math.random() * sides) + 1;
+    return sum;
+  };
+  return {
+    STR: roll(3, 6) * 5,
+    CON: roll(3, 6) * 5,
+    SIZ: (roll(2, 6) + 6) * 5,
+    DEX: roll(3, 6) * 5,
+    APP: roll(3, 6) * 5,
+    INT: (roll(2, 6) + 6) * 5,
+    POW: roll(3, 6) * 5,
+    EDU: (roll(2, 6) + 6) * 5,
+  };
+}
+
+function initSkills() {
+  const skills = {};
+  SKILL_DEFS.forEach(s => { skills[s.id] = s.base; });
+  return skills;
+}
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+// ============================================
+// STORAGE
+// ============================================
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      state.stories = JSON.parse(raw);
+  // Patch: ensure all characters have skills, occupation, age, and background fields
+  state.stories.forEach(story => {
+    if (story.characters) {
+      story.characters.forEach(char => {
+        if (!char.skills) char.skills = initSkills();
+        if (!char.occupation) char.occupation = null;
+        if (!char.occupationSkills) char.occupationSkills = [];
+        if (!char.ageGroup) char.ageGroup = '20-39';
+        if (!char.background) char.background = { trait:'', belief:'', importantPerson:'', importantReason:'', preciousPlace:'', preciousItem:'' };
+      });
+    }
+  });
+    }
+  } catch (e) { state.stories = []; }
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.stories));
+  // Sync to WebSocket server if connected
+  if (wsConnected && ws && ws.readyState === WebSocket.OPEN) {
+    try {
+      ws.send(JSON.stringify({
+        type: 'sync',
+        data: { stories: state.stories },
+      }));
+    } catch (e) {}
+  }
+}
+
+// ============================================
+// NAVIGATION
+// ============================================
+function navigateTo(page, storyId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+
+  const backBtn = document.getElementById('backBtn');
+  const headerTitle = document.getElementById('headerTitle');
+  const headerRight = document.getElementById('headerRight');
+
+  if (page === 'home') {
+    document.getElementById('page-home').classList.add('active');
+    backBtn.style.display = 'none';
+    headerTitle.textContent = '安科生成器';
+    state.currentStoryId = null;
+    // Reset header right to default home buttons
+    headerRight.innerHTML = `
+      <button class="header-btn" id="wsToggleBtn" onclick="wsConnected ? wsDisconnect() : promptWsConnect()" aria-label="联机" style="font-size:0.65rem;min-width:auto;padding:0 8px;font-family:var(--font-mono);" title="点击联网协作">⚪ 联机</button>
+      <button class="header-btn" id="themeToggle" aria-label="切换主题" onclick="toggleTheme()">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.36"/></svg>
+      </button>
+    `;
+    updateThemeIcon(getTheme());
+    renderHome();
+  } else if (page === 'chat') {
+    document.getElementById('page-chat').classList.add('active');
+    backBtn.style.display = 'flex';
+    headerTitle.textContent = '故事';
+    state.currentStoryId = storyId;
+    renderChat();
+  }
+}
+
+// ============================================
+// THEME
+// ============================================
+function getTheme() {
+  return localStorage.getItem(THEME_KEY) || 'light';
+}
+
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem(THEME_KEY, theme);
+  updateThemeIcon(theme);
+}
+
+function toggleTheme() {
+  const current = getTheme();
+  setTheme(current === 'light' ? 'dark' : 'light');
+}
+
+function updateThemeIcon(theme) {
+  const icon = document.getElementById('themeIcon');
+  if (theme === 'dark') {
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"/><g stroke="currentColor" stroke-width="1.5"><path d="M12 1v2"/><path d="M12 21v2"/><path d="M4.22 4.22l1.42 1.42"/><path d="M18.36 18.36l1.42 1.42"/><path d="M1 12h2"/><path d="M21 12h2"/><path d="M4.22 19.78l1.42-1.42"/><path d="M18.36 5.64l1.42-1.42"/></g>';
+  } else {
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></g>';
+  }
+}
+
+// ============================================
+// HOME RENDER
+// ============================================
+function renderHome() {
+  const el = document.getElementById('storyList');
+  const today = new Date();
+  document.getElementById('homeDate').textContent =
+    today.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  if (state.stories.length === 0) {
+    el.innerHTML = '<div class="story-list-empty">尚未创建任何故事<br>点击下方按钮开始你的冒险</div>';
+    return;
+  }
+
+  el.innerHTML = state.stories.map(s => {
+    const msgCount = s.messages ? s.messages.length : 0;
+    const charCount = s.characters ? s.characters.length : 0;
+    const lastTime = s.updatedAt ? new Date(s.updatedAt).toLocaleString('zh-CN') : '刚刚';
+    return `
+      <div class="story-card" onclick="navigateTo('chat','${s.id}')">
+        <div class="story-card-info">
+          <h3>${escapeHtml(s.title)}</h3>
+          <div class="meta">${msgCount} 条消息 · ${charCount} 个角色 · ${lastTime}</div>
+        </div>
+        <div class="story-card-actions">
+          <button onclick="event.stopPropagation();showDeleteConfirm('${s.id}')" aria-label="删除">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="16" height="16"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================
+// CHAT RENDER
+// ============================================
+function getCurrentStory() {
+  return state.stories.find(s => s.id === state.currentStoryId);
+}
+
+function renderChat() {
+  const story = getCurrentStory();
+  if (!story) { navigateTo('home'); return; }
+
+  // PATCH: ensure characters exist
+  if (!story.characters) story.characters = [];
+  if (!story.messages) story.messages = [];
+
+  document.getElementById('headerTitle').textContent = story.title;
+
+  // Build overflow menu in header
+  const headerRight = document.getElementById('headerRight');
+  headerRight.innerHTML = `
+    <div class="overflow-menu">
+      <button class="header-btn" onclick="toggleOverflowMenu()" aria-label="更多">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/><circle cx="5" cy="12" r="1" fill="currentColor"/></svg>
+      </button>
+      <div class="overflow-dropdown" id="overflowDropdown">
+        <button onclick="exportMarkdown()"><span>📄</span> 导出 Markdown</button>
+        <button onclick="exportJSON()"><span>💾</span> 导出 JSON 备份</button>
+        <button onclick="exportPNG()"><span>🖼️</span> 导出长图 PNG</button>
+      </div>
+    </div>
+    <button class="header-btn" id="wsToggleBtn" onclick="wsConnected ? wsDisconnect() : promptWsConnect()" aria-label="联机" style="font-size:0.65rem;min-width:auto;padding:0 8px;font-family:var(--font-mono);" title="点击联网协作">
+      ⚪ 联机
+    </button>
+    <button class="header-btn" id="themeToggle2" onclick="toggleTheme()" aria-label="切换主题">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="20" height="20"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.36"/></svg>
+    </button>
+  `;
+
+  renderMessages();
+  updateCurrentCharDisplay();
+}
+
+function renderMessages() {
+  const story = getCurrentStory();
+  if (!story) return;
+  const el = document.getElementById('chatMessages');
+  const msgs = story.messages || [];
+
+  el.innerHTML = msgs.map(m => {
+    const isSelf = m.charId === null || m.charId === '__narrator__';
+    const isRoll = m.type === 'roll';
+    const char = story.characters.find(c => c.id === m.charId);
+    const charName = char ? char.name : '旁白';
+    const time = new Date(m.ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+    let bubbleContent = escapeHtml(m.content);
+
+    if (isRoll) {
+      // Try to parse roll result
+      try {
+        const parsed = JSON.parse(m.content);
+        if (parsed && parsed.result !== undefined) {
+          const expr = parsed.expression || '';
+          const detail = parsed.detail || '';
+          bubbleContent = `
+            <div class="roll-label">${escapeHtml(expr)}</div>
+            <div class="roll-result-row">
+              <div class="roll-result">${escapeHtml(String(parsed.result))}</div>
+              <div class="roll-detail">${escapeHtml(detail)}</div>
+            </div>
+          `;
+          if (parsed.checkLevel) {
+            bubbleContent += `<div class="roll-check-result" style="margin-top:4px">${escapeHtml(parsed.checkLevel)}</div>`;
+          }
+        }
+      } catch (e) {}
+    }
+
+    return `
+      <div class="message ${isRoll ? 'roll' : (isSelf ? 'self' : 'other')}">
+        ${!isSelf && char ? `<div class="msg-character" style="color:${char.color || 'var(--accent)'}">${escapeHtml(charName)}</div>` : ''}
+        <div class="msg-bubble">${bubbleContent}</div>
+        <div class="msg-meta">${time}</div>
+      </div>
+    `;
+  }).join('');
+
+  // Scroll to bottom
+  el.scrollTop = el.scrollHeight;
+}
+
+function updateCurrentCharDisplay() {
+  const story = getCurrentStory();
+  if (!story) return;
+
+  const selector = document.getElementById('charSelector');
+  if (!selector) return;
+
+  // Save current selection
+  const currentVal = state.currentCharId || '__narrator__';
+
+  // Rebuild options
+  selector.innerHTML = '<option value="__narrator__">旁白</option>';
+  if (story.characters) {
+    story.characters.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.name;
+      selector.appendChild(opt);
+    });
+  }
+
+  selector.value = currentVal;
+}
+
+function onCharSelectorChange(value) {
+  if (value === '__narrator__') {
+    state.currentCharId = null;
+  } else {
+    state.currentCharId = value;
+  }
+}
+
+// ============================================
+// MESSAGE SENDING
+// ============================================
+function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const story = getCurrentStory();
+  if (!story) return;
+
+  // Check for dice command
+  if (text.startsWith('.r ') || text.startsWith('.roll ')) {
+    const expr = text.replace(/^\.(r|roll)\s+/, '').trim();
+    if (expr) {
+      const result = parseAndRoll(expr);
+      if (result) {
+        story.messages.push({
+          id: generateId(),
+          type: 'roll',
+          charId: state.currentCharId,
+          content: JSON.stringify(result),
+          ts: new Date().toISOString(),
+        });
+      }
+    }
+  } else {
+    story.messages.push({
+      id: generateId(),
+      type: 'text',
+      charId: state.currentCharId,
+      content: text,
+      ts: new Date().toISOString(),
+    });
+  }
+
+  story.updatedAt = new Date().toISOString();
+  saveData();
+  input.value = '';
+  input.style.height = 'auto';
+  renderMessages();
+}
+
+function onChatKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// ============================================
+// DICE SYSTEM
+// ============================================
+function parseAndRoll(expr) {
+  try {
+    // Support: 3#1d20 (repeated)
+    const repeatMatch = expr.match(/^(\d+)#(.+)/);
+    if (repeatMatch) {
+      const count = parseInt(repeatMatch[1]);
+      const subExpr = repeatMatch[2].trim();
+      if (count > 1 && count <= 20) {
+        const results = [];
+        for (let i = 0; i < count; i++) {
+          const r = rollSingle(subExpr);
+          if (r) results.push(r.total);
+        }
+        return {
+          expression: expr,
+          result: results.join(', '),
+          detail: `重复掷 ${count} 次: [${results.join(', ')}]`,
+          total: results.join(', '),
+        };
+      }
+    }
+    return rollSingle(expr);
+  } catch (e) {
+    showToast('骰子表达式有误: ' + e.message);
+    return null;
+  }
+}
+
+function rollSingle(expr) {
+  // Tokenize: parse expression like 2d20k1+5, 1d100!, 4d6k3, 2d20l1
+  const clean = expr.replace(/\s/g, '').toLowerCase();
+
+  // Match pattern: ndskl! with modifiers
+  const re = /^(\d*)d(\d+)([kklldd!]*)(\d*)?([\+\-\*\/]\d+(\.\d+)?)*$/i;
+  const match = clean.match(/^(\d*)d(\d+)([!kl]*)(\d*)?(.*)$/);
+  if (!match) throw new Error('无法解析骰子表达式');
+
+  let count = parseInt(match[1]) || 1;
+  const sides = parseInt(match[2]);
+  const modPart = match[3] || '';
+  const modNum = parseInt(match[4]) || 0;
+  const arithmetic = match[5] || '';
+
+  if (count < 1) count = 1;
+  if (count > 100) count = 100;
+  if (sides < 2) throw new Error('骰子面数至少为2');
+
+  let rolls = [];
+  let explode = modPart.includes('!');
+
+  // Roll
+  for (let i = 0; i < count; i++) {
+    let r = Math.floor(Math.random() * sides) + 1;
+    if (explode) {
+      while (r === sides) {
+        rolls.push(r);
+        r = Math.floor(Math.random() * sides) + 1;
+      }
+    }
+    rolls.push(r);
+  }
+
+  let detail = `${count}d${sides}`;
+  let total = 0;
+
+  // Apply keep/drop
+  if (modPart.includes('k') && modNum > 0) {
+    const keep = Math.min(modNum, rolls.length);
+    rolls.sort((a, b) => b - a);
+    const kept = rolls.slice(0, keep);
+    const dropped = rolls.slice(keep);
+    total = kept.reduce((s, v) => s + v, 0);
+    detail = `${count}d${sides}k${keep} [${kept.join(',')}] (dropped: ${dropped.join(',')})`;
+  } else if (modPart.includes('l') && modNum > 0) {
+    const keep = Math.min(modNum, rolls.length);
+    rolls.sort((a, b) => a - b);
+    const kept = rolls.slice(0, keep);
+    const dropped = rolls.slice(keep);
+    total = kept.reduce((s, v) => s + v, 0);
+    detail = `${count}d${sides}l${keep} [${kept.join(',')}] (dropped: ${dropped.join(',')})`;
+  } else {
+    total = rolls.reduce((s, v) => s + v, 0);
+    detail = `${count}d${sides} [${rolls.join(',')}]`;
+  }
+
+  // Apply arithmetic
+  if (arithmetic) {
+    let modExpr = arithmetic;
+    // Replace d with nothing (already rolled)
+    try {
+      // Safe eval for arithmetic only
+      const modVal = Function('"use strict"; return (' + total + modExpr + ')')();
+      detail += ` ${modExpr} = ${modVal}`;
+      total = modVal;
+    } catch (e) {
+      throw new Error('算式有误: ' + arithmetic);
+    }
+  }
+
+  return {
+    expression: expr,
+    result: total,
+    total: total,
+    detail: detail,
+    rolls: rolls,
+  };
+}
+
+function quickRoll(expr) {
+  if (!state.currentStoryId) {
+    closeModal('diceModal');
+    showToast('请先进入一个故事');
+    return;
+  }
+  const result = parseAndRoll(expr);
+  if (result) {
+    const story = getCurrentStory();
+    story.messages.push({
+      id: generateId(),
+      type: 'roll',
+      charId: state.currentCharId,
+      content: JSON.stringify(result),
+      ts: new Date().toISOString(),
+    });
+    story.updatedAt = new Date().toISOString();
+    saveData();
+    closeModal('diceModal');
+    renderMessages();
+  }
+}
+
+function customRoll() {
+  const input = document.getElementById('customDiceInput');
+  const expr = input.value.trim();
+  if (!expr) return;
+  quickRoll(expr);
+  input.value = '';
+}
+
+// ============================================
+// COC CHECK SYSTEM
+// ============================================
+function doCheck() {
+  const story = getCurrentStory();
+  if (!story || !story.characters || story.characters.length === 0) {
+    showToast('请先添加角色');
+    return;
+  }
+
+  const charSelect = document.getElementById('checkCharSelect');
+  const attrSelect = document.getElementById('checkAttrSelect');
+  const charId = charSelect.value;
+  const attrId = attrSelect.value;
+
+  if (!charId) { showToast('请选择角色'); return; }
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) { showToast('角色不存在'); return; }
+
+  // Use age-adjusted stats for attribute check
+  const adjStats = getAgeAdjustedStats(char);
+  const target = adjStats[attrId];
+  if (target === undefined) { showToast('属性不存在'); return; }
+
+  const roll = Math.floor(Math.random() * 100) + 1;
+
+  // Determine success level
+  let level = '';
+  let isFumble = false;
+  if (roll >= 96 && roll <= 100) {
+    if (target < 50) {
+      level = '大失败';
+      isFumble = true;
+    } else {
+      level = '失败';
+    }
+  } else if (roll <= Math.floor(target / 5)) {
+    level = '极难成功 ✦';
+  } else if (roll <= Math.floor(target / 2)) {
+    level = '困难成功 ✦';
+  } else if (roll <= target) {
+    level = '普通成功';
+  } else {
+    level = '失败';
+  }
+
+  // Get the full attribute name
+  const attrObj = CORE_STATS.find(s => s.id === attrId);
+  const attrLabel = attrObj ? attrObj.full : attrId;
+
+  const resultEl = document.getElementById('checkResult');
+  const valEl = document.getElementById('checkResultValue');
+  const labelEl = document.getElementById('checkResultLabel');
+
+  resultEl.classList.add('show');
+  valEl.textContent = `${roll} / ${target}`;
+  labelEl.textContent = `${char.name} · ${attrLabel} · ${level}`;
+  labelEl.style.color = isFumble ? 'var(--accent)' : '';
+
+  // Also save as message with clear project info
+  const resultData = {
+    expression: `${char.name} · ${attrLabel}`,
+    result: roll,
+    detail: `${roll} / ${target}`,
+    checkLevel: level,
+    total: roll,
+  };
+  story.messages.push({
+    id: generateId(),
+    type: 'roll',
+    charId: null,
+    content: JSON.stringify(resultData),
+    ts: new Date().toISOString(),
+  });
+  story.updatedAt = new Date().toISOString();
+  saveData();
+  renderMessages();
+}
+
+// ============================================
+// MODALS
+// ============================================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', (e) => {
+    if (e.target === el) el.classList.remove('open');
+  });
+});
+
+// Dice modal
+function openDiceModal() {
+  if (!state.currentStoryId) { showToast('请先进入一个故事'); return; }
+  openModal('diceModal');
+}
+
+// Check modal
+function openCheckModal() {
+  if (!state.currentStoryId) { showToast('请先进入一个故事'); return; }
+  const story = getCurrentStory();
+  const select = document.getElementById('checkCharSelect');
+  if (story && story.characters) {
+    select.innerHTML = '<option value="">-- 选择角色 --</option>' +
+      story.characters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+  }
+  document.getElementById('checkResult').classList.remove('show');
+  openModal('checkModal');
+}
+
+// Character list modal
+function openCharListModal() {
+  if (!state.currentStoryId) { showToast('请先进入一个故事'); return; }
+  const story = getCurrentStory();
+  const body = document.getElementById('charListBody');
+
+  let html = '<div class="char-list-section">';
+  html += '<h4>角色列表</h4>';
+
+  // Narrator option
+  html += `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--muted)">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="width:10px;height:10px;border:1px solid var(--border);background:var(--neutral-400)"></span>
+        <span style="font-family:var(--font-sans);font-size:0.85rem;font-weight:600">旁白</span>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button onclick="setCurrentChar(null)" style="background:none;border:1px solid var(--border);min-width:60px;min-height:36px;cursor:pointer;color:var(--fg);font-size:0.7rem;transition:all 0.2s">发言</button>
+      </div>
+    </div>
+  `;
+
+  if (story.characters && story.characters.length > 0) {
+    html += story.characters.map(c => {
+      const occ = c.occupation ? OCCUPATION_DEFS.find(o => o.id === c.occupation) : null;
+      return `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--muted)">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
+          <span style="width:10px;height:10px;border:1px solid var(--border);background:${c.color || '#ccc'};flex-shrink:0;"></span>
+          <div style="min-width:0;">
+            <div style="font-family:var(--font-sans);font-size:0.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.name)}</div>
+            ${occ ? `<div style="font-family:var(--font-mono);font-size:0.55rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.08em;">${occ.name}</div>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0;">
+          <button onclick="openCharSheet('${c.id}')" style="background:none;border:1px solid var(--border);min-width:36px;min-height:36px;cursor:pointer;color:var(--fg);font-size:0.7rem;transition:all 0.2s">属性</button>
+          <button onclick="openCharSkills('${c.id}')" style="background:none;border:1px solid var(--border);min-width:36px;min-height:36px;cursor:pointer;color:var(--fg);font-size:0.7rem;transition:all 0.2s">技能</button>
+          <button onclick="openOccupationModalFromList('${c.id}')" style="background:none;border:1px solid var(--border);min-width:36px;min-height:36px;cursor:pointer;color:var(--fg);font-size:0.7rem;transition:all 0.2s">职业</button>
+          <button onclick="openCharBg('${c.id}')" style="background:none;border:1px solid var(--border);min-width:36px;min-height:36px;cursor:pointer;color:var(--fg);font-size:0.7rem;transition:all 0.2s">背景</button>
+          <button onclick="setCurrentChar('${c.id}')" style="background:none;border:1px solid var(--border);min-width:36px;min-height:36px;cursor:pointer;color:var(--fg);font-size:0.7rem;transition:all 0.2s">发言</button>
+          <button onclick="deleteCharacter('${c.id}')" style="background:none;border:1px solid var(--border);min-width:36px;min-height:36px;cursor:pointer;color:var(--accent);font-size:0.7rem;transition:all 0.2s">删除</button>
+        </div>
+      </div>
+    `;
+    }).join('');
+  } else {
+    html += '<p style="text-align:center;padding:20px;color:var(--neutral-500);font-style:italic;">暂无角色</p>';
+  }
+  html += '</div>';
+  html += `
+    <div style="padding-top:12px;border-top:1px solid var(--muted);margin-top:12px;display:flex;gap:6px;">
+      <button onclick="closeModal('charListModal');openModal('addCharModal')" style="flex:1;background:none;border:1px solid var(--border);min-height:44px;cursor:pointer;color:var(--fg);font-family:var(--font-sans);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s">+ 添加角色</button>
+      <button onclick="closeModal('charListModal');exportAllCharCards()" style="flex:1;background:none;border:1px solid var(--border);min-height:44px;cursor:pointer;color:var(--fg);font-family:var(--font-sans);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s">📤 全部导出</button>
+    </div>
+  `;
+  body.innerHTML = html;
+  openModal('charListModal');
+}
+
+function setCurrentChar(charId) {
+  state.currentCharId = charId;
+  updateCurrentCharDisplay();
+  closeModal('charListModal');
+  showToast(charId === null || charId === '__narrator__' ? '切换为旁白' : '切换为角色发言');
+}
+
+// Character sheet
+function openCharSheet(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  const ageGroup = char.ageGroup || '20-39';
+  const age = AGE_GROUPS.find(a => a.id === ageGroup);
+  const adjStats = getAgeAdjustedStats(char);
+
+  document.getElementById('sheetCharName').textContent = char.name;
+
+  // Add age selector at top of stats grid
+  const statsEl = document.getElementById('statsGrid');
+  statsEl.innerHTML = `
+    <div style="grid-column:1/-1;padding:8px 16px;border-bottom:1px solid var(--muted);display:flex;align-items:center;gap:8px;">
+      <span style="font-family:var(--font-sans);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--neutral-500);">年龄</span>
+      <select id="ageSelector" onchange="changeAge('${charId}',this.value)" style="font-family:var(--font-mono);font-size:0.75rem;background:var(--input-bg);border:none;border-bottom:2px solid var(--border);color:var(--fg);padding:4px;outline:none;border-radius:0;cursor:pointer;-webkit-appearance:none;appearance:none;">
+        ${AGE_GROUPS.map(a => `<option value="${a.id}" ${a.id === ageGroup ? 'selected' : ''}>${a.label}</option>`).join('')}
+      </select>
+      ${age && age.id !== '20-39' ? `<span style="font-family:var(--font-mono);font-size:0.55rem;color:var(--accent);">${age.desc}</span>` : ''}
+      ${age && age.eduChecks > 1 ? `<span style="font-family:var(--font-mono);font-size:0.55rem;color:var(--neutral-500);border-left:1px solid var(--muted);padding-left:8px;">教育增强 ×${age.eduChecks}</span>` : ''}
+    </div>
+  ` + CORE_STATS.map(s => {
+    const baseVal = char.stats[s.id];
+    const adjVal = adjStats[s.id];
+    const diff = adjVal - baseVal;
+    const showDiff = diff !== 0 && age && age.id !== '20-39';
+    return `
+    <div class="stat-item" data-stat="${s.id}">
+      <span class="stat-label">${s.full}</span>
+      <span class="stat-value" onclick="editStat('${charId}','${s.id}')">
+        ${adjVal}${showDiff ? `<span style="font-size:0.5rem;color:var(--accent);margin-left:4px;">(${diff > 0 ? '+' : ''}${diff})</span>` : ''}
+      </span>
+      <input class="stat-edit" type="number" value="${baseVal}" data-stat="${s.id}" onblur="saveStatEdit('${charId}','${s.id}',this)" onkeydown="if(event.key==='Enter')this.blur()">
+    </div>
+  `;
+  }).join('');
+
+  renderDerivedStats(charId);
+
+  closeModal('charListModal');
+  openModal('charSheetModal');
+
+  // Ensure skills tab is reset to stats
+  switchSheetTab('stats');
+}
+
+function openCharSkills(charId) {
+  openCharSheet(charId);
+  setTimeout(() => switchSheetTab('skills'), 50);
+}
+
+function openCharBg(charId) {
+  openCharSheet(charId);
+  setTimeout(() => switchSheetTab('bg'), 50);
+}
+
+function changeAge(charId, newAge) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+  char.ageGroup = newAge;
+  saveData();
+  openCharSheet(charId);
+  showToast(`年龄已设为 ${AGE_GROUPS.find(a => a.id === newAge)?.label || newAge}`);
+}
+
+function renderDerivedStats(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  const ageGroup = char.ageGroup || '20-39';
+  const age = AGE_GROUPS.find(a => a.id === ageGroup);
+  const adjStats = getAgeAdjustedStats(char);
+
+  const el = document.getElementById('derivedStats');
+  el.innerHTML = DERIVED_STATS.map(d => `
+    <div class="derived-stat">
+      <div class="ds-label">${d.label}</div>
+      <div class="ds-value">${d.calc(adjStats, age)}</div>
+    </div>
+  `).join('');
+}
+
+function editStat(charId, statId) {
+  const item = document.querySelector(`.stat-item[data-stat="${statId}"]`);
+  if (item) {
+    item.classList.add('editing');
+    const input = item.querySelector('.stat-edit');
+    if (input) { input.focus(); input.select(); }
+  }
+}
+
+function saveStatEdit(charId, statId, el) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  const val = parseInt(el.value);
+  if (!isNaN(val) && val > 0 && val <= 99) {
+    char.stats[statId] = val;
+    saveData();
+  }
+  document.querySelector(`.stat-item[data-stat="${statId}"]`)?.classList.remove('editing');
+  openCharSheet(charId); // re-render
+}
+
+function rerollAllStats() {
+  const story = getCurrentStory();
+  const name = document.getElementById('sheetCharName').textContent;
+  const char = story.characters.find(c => c.name === name);
+  if (!char) return;
+
+  char.stats = generateStats();
+  saveData();
+  openCharSheet(char.id);
+  showToast('属性已重新生成');
+}
+
+function exportCharCard() {
+  const story = getCurrentStory();
+  const name = document.getElementById('sheetCharName').textContent;
+  const char = story.characters.find(c => c.name === name);
+  if (!char) return;
+
+  const adjStats = getAgeAdjustedStats(char);
+  const age = AGE_GROUPS.find(a => a.id === (char.ageGroup || '20-39'));
+  const occ = char.occupation ? OCCUPATION_DEFS.find(o => o.id === char.occupation) : null;
+  const bg = char.background || {};
+
+  let md = `# ${char.name}\n\n`;
+
+  // Basic info
+  md += `## 基本信息\n\n`;
+  md += `- **年龄**：${age ? age.label : '20-39 岁'}\n`;
+  md += `- **职业**：${occ ? occ.name : '未选择'}\n`;
+  if (occ) md += `- **信誉范围**：${occ.creditRange}\n`;
+  md += `\n`;
+
+  // Core stats
+  md += `## 核心属性\n\n`;
+  md += `| 属性 | 值 | 调整 |\n|------|-----|------|\n`;
+  CORE_STATS.forEach(s => {
+    const base = char.stats[s.id];
+    const adj = adjStats[s.id];
+    const diff = adj - base;
+    const diffStr = diff !== 0 && age && age.id !== '20-39' ? (diff > 0 ? `+${diff}` : `${diff}`) : '—';
+    md += `| ${s.full} | ${adj} | ${diffStr} |\n`;
+  });
+  md += `\n`;
+
+  // Derived stats
+  md += `## 衍生属性\n\n`;
+  md += `| 属性 | 值 |\n|------|-----|\n`;
+  DERIVED_STATS.forEach(d => {
+    md += `| ${d.label} | ${d.calc(adjStats, age)} |\n`;
+  });
+  md += `\n`;
+
+  // Skills
+  md += `## 技能\n\n`;
+  md += `| 技能 | 值 | 基础 | 本职 |\n|------|-----|------|------|\n`;
+  const coreSkillIds = occ ? getOccupationCoreSkillIds(occ) : [];
+  SKILL_DEFS.forEach(s => {
+    const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+    const isCore = coreSkillIds.includes(s.id);
+    md += `| ${s.name} | ${val}% | ${s.base}% | ${isCore ? '✓' : ''} |\n`;
+  });
+  md += `\n`;
+
+  // Background
+  md += `## 背景\n\n`;
+  BG_KEYS.forEach(key => {
+    const def = BACKGROUND_DEFS[key];
+    const val = bg[key] || '（未设定）';
+    md += `- **${def.label}**：${val}\n`;
+  });
+  md += `\n`;
+
+  // Export
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${char.name}_角色卡.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('角色卡已导出');
+}
+
+function exportAllCharCards() {
+  const story = getCurrentStory();
+  if (!story || !story.characters || story.characters.length === 0) {
+    showToast('没有角色可导出');
+    return;
+  }
+
+  let allMd = `# ${story.title} — 全部角色卡\n\n`;
+  story.characters.forEach(char => {
+    const adjStats = getAgeAdjustedStats(char);
+    const age = AGE_GROUPS.find(a => a.id === (char.ageGroup || '20-39'));
+    const occ = char.occupation ? OCCUPATION_DEFS.find(o => o.id === char.occupation) : null;
+    const bg = char.background || {};
+
+    allMd += `---\n\n## ${char.name}\n\n`;
+    allMd += `- **年龄**：${age ? age.label : '20-39 岁'}\n`;
+    allMd += `- **职业**：${occ ? occ.name : '未选择'}\n\n`;
+
+    allMd += `### 核心属性\n\n`;
+    allMd += `| 属性 | 值 |\n|------|-----|\n`;
+    CORE_STATS.forEach(s => {
+      allMd += `| ${s.full} | ${adjStats[s.id]} |\n`;
+    });
+    allMd += `\n### 衍生属性\n\n`;
+    allMd += `| 属性 | 值 |\n|------|-----|\n`;
+    DERIVED_STATS.forEach(d => {
+      allMd += `| ${d.label} | ${d.calc(adjStats, age)} |\n`;
+    });
+
+    const coreSkillIds = occ ? getOccupationCoreSkillIds(occ) : [];
+    allMd += `\n### 技能\n\n`;
+    allMd += `| 技能 | 值 | 本职 |\n|------|-----|------|\n`;
+    SKILL_DEFS.forEach(s => {
+      const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+      allMd += `| ${s.name} | ${val}% | ${coreSkillIds.includes(s.id) ? '✓' : ''} |\n`;
+    });
+
+    allMd += `\n### 背景\n\n`;
+    BG_KEYS.forEach(key => {
+      const def = BACKGROUND_DEFS[key];
+      allMd += `- **${def.label}**：${bg[key] || '（未设定）'}\n`;
+    });
+    allMd += `\n`;
+  });
+
+  const blob = new Blob([allMd], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${story.title}_全部角色卡.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`已导出 ${story.characters.length} 张角色卡`);
+}
+
+// ============================================
+// SHEET TAB SWITCHING
+// ============================================
+function switchSheetTab(tab) {
+  document.getElementById('sheetTabStats').classList.toggle('active', tab === 'stats');
+  document.getElementById('sheetTabSkills').classList.toggle('active', tab === 'skills');
+  document.getElementById('sheetTabBg').classList.toggle('active', tab === 'bg');
+  document.getElementById('sheetTabStats').style.borderBottom = tab === 'stats' ? '2px solid var(--border)' : 'none';
+  document.getElementById('sheetTabSkills').style.borderBottom = tab === 'skills' ? '2px solid var(--border)' : 'none';
+  document.getElementById('sheetTabBg').style.borderBottom = tab === 'bg' ? '2px solid var(--border)' : 'none';
+
+  document.getElementById('sheetStatsPanel').style.display = tab === 'stats' ? 'block' : 'none';
+  document.getElementById('sheetSkillsPanel').style.display = tab === 'skills' ? 'block' : 'none';
+  document.getElementById('sheetBgPanel').style.display = tab === 'bg' ? 'block' : 'none';
+
+  const name = document.getElementById('sheetCharName').textContent;
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.name === name);
+  if (!char) return;
+
+  if (tab === 'skills') {
+    renderSkillsTab(char);
+  } else if (tab === 'bg') {
+    renderBgTab(char);
+  }
+}
+
+function renderSkillsTab(char) {
+  const el = document.getElementById('sheetSkillsPanel');
+
+  // Compute occupation points (EDU × 4) and interest points (INT × 2)
+  const occPoints = char.stats.EDU * 4;
+  const intPoints = char.stats.INT * 2;
+
+  // Get occupation core skills for "本职" tag
+  const occ = char.occupation ? OCCUPATION_DEFS.find(o => o.id === char.occupation) : null;
+  const coreSkillIds = occ ? getOccupationCoreSkillIds(occ) : [];
+
+  // Calculate used points above base for each skill
+  let usedOcc = 0, usedInt = 0;
+  char.skills = char.skills || {};
+  SKILL_DEFS.forEach(s => {
+    const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+    const diff = val - s.base;
+    if (diff > 0) usedOcc += diff;
+  });
+  // For simplicity, track total used; interest is separate concept
+  const totalUsed = usedOcc;
+  const totalPool = occPoints;
+
+  let html = `<div style="padding:10px 16px;border-bottom:2px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+    <div style="font-family:var(--font-sans);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--neutral-500);">
+      职业点数: <strong style="color:var(--fg);">${occPoints}</strong>
+      <span style="margin:0 4px">·</span>
+      兴趣点数: <strong style="color:var(--fg);">${intPoints}</strong>
+    </div>
+    <button onclick="openSkillCalc('${char.id}')" style="background:none;border:1px solid var(--border);min-height:32px;padding:0 12px;cursor:pointer;color:var(--fg);font-family:var(--font-sans);font-size:0.6rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s;">点数计算器</button>
+  </div>`;
+
+  html += `<div style="padding:4px 8px;border-bottom:1px solid var(--muted);">
+    <input type="text" id="skillSearchInput" placeholder="搜索技能..." oninput="filterSkills(this.value)" style="width:100%;background:var(--input-bg);border:none;border-bottom:2px solid var(--border);color:var(--fg);font-family:var(--font-mono);font-size:0.75rem;padding:6px 4px;outline:none;border-radius:0;">
+  </div>`;
+
+  html += `<div id="skillsCategoryList">`;
+
+  SKILL_CATEGORIES.forEach(cat => {
+    const catSkills = SKILL_DEFS.filter(s => s.category === cat.id);
+    html += `
+      <div class="skill-category" data-cat="${cat.id}">
+        <div class="skill-cat-header" onclick="toggleSkillCat('${cat.id}')">
+          <span class="skill-cat-arrow">▶</span>
+          <span class="skill-cat-label">${cat.label}</span>
+          <span class="skill-cat-count">${catSkills.length}</span>
+        </div>
+        <div class="skill-cat-body" id="skillCatBody_${cat.id}" style="display:none;">
+          ${catSkills.map(s => {
+            const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+            return `
+              <div class="skill-row" data-skill="${s.id}">
+                <span class="skill-name">
+                  ${s.name}
+                  ${coreSkillIds.includes(s.id) ? '<span class="skill-occ-tag">本职</span>' : ''}
+                </span>
+                <span class="skill-base">基础${s.base}%</span>
+                <span class="skill-value" onclick="editSkill('${char.id}','${s.id}')">${val}%</span>
+                <input class="skill-edit" type="number" value="${val}" data-skill="${s.id}" onblur="saveSkillEdit('${char.id}','${s.id}',this)" onkeydown="if(event.key==='Enter')this.blur()" min="0" max="99">
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  });
+
+  html += `</div>`;
+  el.innerHTML = html;
+}
+
+function toggleSkillCat(catId) {
+  const body = document.getElementById('skillCatBody_' + catId);
+  const arrow = body.parentElement.querySelector('.skill-cat-arrow');
+  if (body.style.display === 'none') {
+    body.style.display = 'block';
+    arrow.textContent = '▼';
+  } else {
+    body.style.display = 'none';
+    arrow.textContent = '▶';
+  }
+}
+
+// ============================================
+// BACKGROUND TAB
+// ============================================
+const BG_KEYS = ['trait','belief','importantPerson','importantReason','preciousPlace','preciousItem'];
+
+function renderBgTab(char) {
+  const el = document.getElementById('sheetBgPanel');
+  const bg = char.background || {};
+
+  let html = `
+    <div style="padding:12px 16px;border-bottom:2px solid var(--border);display:flex;gap:8px;justify-content:center;">
+      <button onclick="randomAllBg('${char.id}')" style="background:none;border:1px solid var(--border);min-height:36px;padding:0 14px;cursor:pointer;color:var(--fg);font-family:var(--font-sans);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s;">🎲 全部随机</button>
+      <button onclick="clearAllBg('${char.id}')" style="background:none;border:1px solid var(--border);min-height:36px;padding:0 14px;cursor:pointer;color:var(--accent);font-family:var(--font-sans);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s;">✕ 清空</button>
+    </div>
+    <div style="padding:8px 16px;max-height:55vh;overflow-y:auto;">
+  `;
+
+  BG_KEYS.forEach(key => {
+    const def = BACKGROUND_DEFS[key];
+    const val = bg[key] || '';
+    html += `
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-family:var(--font-sans);font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">${def.label}</span>
+          <button onclick="randomBgItem('${char.id}','${key}')" style="background:none;border:1px solid var(--border);min-width:28px;min-height:28px;cursor:pointer;color:var(--fg);font-size:0.65rem;transition:all 0.2s;">🎲</button>
+        </div>
+        <input type="text" id="bg_input_${key}" value="${escapeHtml(val)}" placeholder="点击 🎲 随机或手动输入" onchange="saveBgItem('${char.id}','${key}',this.value)"
+          style="width:100%;background:var(--input-bg);border:none;border-bottom:2px solid var(--border);color:var(--fg);font-family:var(--font-body);font-size:0.8rem;padding:6px 4px;outline:none;border-radius:0;">
+      </div>
+    `;
+  });
+
+  html += `</div>`;
+  el.innerHTML = html;
+}
+
+function randomBgItem(charId, key) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+  if (!char.background) char.background = {};
+
+  const def = BACKGROUND_DEFS[key];
+  if (!def || !def.items || def.items.length === 0) return;
+  const pick = def.items[Math.floor(Math.random() * def.items.length)];
+  char.background[key] = pick;
+  saveData();
+  const input = document.getElementById('bg_input_' + key);
+  if (input) input.value = pick;
+}
+
+function randomAllBg(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+  if (!char.background) char.background = {};
+
+  BG_KEYS.forEach(key => {
+    const def = BACKGROUND_DEFS[key];
+    if (def && def.items && def.items.length > 0) {
+      char.background[key] = def.items[Math.floor(Math.random() * def.items.length)];
+    }
+  });
+  saveData();
+  renderBgTab(char);
+}
+
+function saveBgItem(charId, key, value) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+  if (!char.background) char.background = {};
+  char.background[key] = value.trim();
+  saveData();
+}
+
+function clearAllBg(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+  if (!confirm('清空所有背景信息？')) return;
+  char.background = { trait:'', belief:'', importantPerson:'', importantReason:'', preciousPlace:'', preciousItem:'' };
+  saveData();
+  renderBgTab(char);
+}
+
+let _filterTimeout = null;
+function filterSkills(query) {
+  clearTimeout(_filterTimeout);
+  _filterTimeout = setTimeout(() => {
+    const q = query.trim().toLowerCase();
+    document.querySelectorAll('.skill-category').forEach(cat => {
+      let hasMatch = false;
+      cat.querySelectorAll('.skill-row').forEach(row => {
+        const name = row.querySelector('.skill-name').textContent.toLowerCase();
+        if (!q || name.includes(q)) {
+          row.style.display = 'flex';
+          hasMatch = true;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+      // Show category if has match AND q is not empty, otherwise show collapsed
+      if (q) {
+        cat.style.display = hasMatch ? '' : 'none';
+        if (hasMatch) {
+          const body = cat.querySelector('.skill-cat-body');
+          body.style.display = 'block';
+          cat.querySelector('.skill-cat-arrow').textContent = '▼';
+        }
+      } else {
+        cat.style.display = '';
+        // Don't auto-expand when clearing search; leave state as is
+      }
+    });
+  }, 150);
+}
+
+function editSkill(charId, skillId) {
+  const row = document.querySelector(`.skill-row[data-skill="${skillId}"]`);
+  if (row) {
+    row.classList.add('editing');
+    const input = row.querySelector('.skill-edit');
+    if (input) { input.focus(); input.select(); }
+  }
+}
+
+function saveSkillEdit(charId, skillId, el) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  let val = parseInt(el.value);
+  if (isNaN(val) || val < 0) val = 0;
+  if (val > 99) val = 99;
+
+  char.skills[skillId] = val;
+  saveData();
+
+  document.querySelector(`.skill-row[data-skill="${skillId}"]`)?.classList.remove('editing');
+  renderSkillsTab(char);
+}
+
+// ============================================
+// SKILL POINT CALCULATOR
+// ============================================
+function openSkillCalc(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  const occPoints = char.stats.EDU * 4;
+  const intPoints = char.stats.INT * 2;
+
+  // Calculate used points
+  let usedOcc = 0;
+  SKILL_DEFS.forEach(s => {
+    const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+    const diff = val - s.base;
+    if (diff > 0) usedOcc += diff;
+  });
+
+  const remaining = occPoints - usedOcc;
+
+  // Build modal body
+  const body = document.getElementById('skillCalcBody');
+  body.innerHTML = `
+    <div data-calc-header>
+      <div style="text-align:center;margin-bottom:16px;">
+        <div style="font-family:var(--font-mono);font-size:0.85rem;">
+          职业点数: <strong data-calc-occ>${occPoints}</strong>
+          <span style="margin:0 8px;color:var(--neutral-400)">|</span>
+          已用: <strong data-calc-used>${usedOcc}</strong>
+          <span style="margin:0 8px;color:var(--neutral-400)">|</span>
+          剩余: <strong data-calc-remaining style="color:${remaining >= 0 ? 'var(--fg)' : 'var(--accent)'}">${remaining}</strong>
+        </div>
+        <div style="font-family:var(--font-sans);font-size:0.6rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--neutral-500);margin-top:4px;">
+          兴趣点数: ${intPoints}（可在技能页自由编辑）
+        </div>
+        <div style="display:flex;gap:6px;justify-content:center;margin-top:10px;">
+          <button onclick="skillCalcAutoAlloc('${char.id}')" style="background:none;border:1px solid var(--border);min-height:32px;padding:0 12px;cursor:pointer;color:var(--fg);font-family:var(--font-sans);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s;">🎲 一键随机分配</button>
+          <button onclick="skillCalcReset('${char.id}')" style="background:none;border:1px solid var(--border);min-height:32px;padding:0 12px;cursor:pointer;color:var(--accent);font-family:var(--font-sans);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s;">↺ 还原基础</button>
+        </div>
+      </div>
+      <div style="font-family:var(--font-sans);font-size:0.6rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--neutral-500);margin-bottom:8px;">
+        快速分配（在基础值上增加）：
+      </div>
+    </div>
+    <div data-calc-list style="max-height:300px;overflow-y:auto;">
+      ${SKILL_DEFS.map(s => {
+        const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+        return `
+          <div data-calc-skill="${s.id}" style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--muted);">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-family:var(--font-sans);font-size:0.75rem;min-width:80px;">${s.name}</span>
+              <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--neutral-500);">基础${s.base}%</span>
+              <span class="calc-value" style="font-family:var(--font-mono);font-size:0.7rem;font-weight:700;">${val}%</span>
+            </div>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <button onclick="skillCalcAdjust('${char.id}','${s.id}',-5)" style="background:none;border:1px solid var(--border);min-width:28px;min-height:28px;cursor:pointer;color:var(--fg);font-size:0.7rem;">−5</button>
+              <button onclick="skillCalcAdjust('${char.id}','${s.id}',-1)" style="background:none;border:1px solid var(--border);min-width:28px;min-height:28px;cursor:pointer;color:var(--fg);font-size:0.7rem;">−1</button>
+              <button onclick="skillCalcAdjust('${char.id}','${s.id}',1)" style="background:none;border:1px solid var(--border);min-width:28px;min-height:28px;cursor:pointer;color:var(--fg);font-size:0.7rem;">+1</button>
+              <button onclick="skillCalcAdjust('${char.id}','${s.id}',5)" style="background:none;border:1px solid var(--border);min-width:28px;min-height:28px;cursor:pointer;color:var(--fg);font-size:0.7rem;">+5</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+  openModal('skillCalcModal');
+}
+
+function skillCalcAdjust(charId, skillId, delta) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  const def = SKILL_DEFS.find(s => s.id === skillId);
+  if (!def) return;
+
+  const current = char.skills[skillId] !== undefined ? char.skills[skillId] : def.base;
+  let newVal = current + delta;
+  if (newVal < def.base) newVal = def.base;
+  if (newVal > 99) newVal = 99;
+
+  char.skills[skillId] = newVal;
+  saveData();
+
+  // Update skill row value in-place (no rebuild)
+  const row = document.querySelector(`[data-calc-skill="${skillId}"]`);
+  if (row) {
+    const valSpan = row.querySelector('.calc-value');
+    if (valSpan) valSpan.textContent = newVal + '%';
+  }
+
+  // Recalculate totals and update header in-place
+  let usedOcc = 0;
+  const occPoints = char.stats.EDU * 4;
+  SKILL_DEFS.forEach(s => {
+    const v = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+    const diff = v - s.base;
+    if (diff > 0) usedOcc += diff;
+  });
+  const remaining = occPoints - usedOcc;
+
+  const occEl = document.querySelector('[data-calc-occ]');
+  const usedEl = document.querySelector('[data-calc-used]');
+  const remEl = document.querySelector('[data-calc-remaining]');
+  if (occEl) occEl.textContent = occPoints;
+  if (usedEl) usedEl.textContent = usedOcc;
+  if (remEl) {
+    remEl.textContent = remaining;
+    remEl.style.color = remaining >= 0 ? 'var(--fg)' : 'var(--accent)';
+  }
+}
+
+// COC 7th random skill allocation:
+// 1. Reset all skills to base
+// 2. Allocate occupation points (EDU×4) randomly across all skills
+//    - Each skill can receive multiple points (capped at 99)
+//    - COC 7th rule: a single skill cannot exceed 75% from occupation alone
+//      (75% is the hard cap unless augmented by other sources)
+// 3. Distribute interest points (INT×2) similarly
+function skillCalcAutoAlloc(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  if (!confirm('将根据 COC 7th 规则重新随机分配职业点数和兴趣点数。继续？')) return;
+
+  // Reset to base
+  SKILL_DEFS.forEach(s => {
+    char.skills[s.id] = s.base;
+  });
+
+  const occPoints = char.stats.EDU * 4;
+  const intPoints = char.stats.INT * 2;
+
+  // Helper: weighted random pick - skills with lower base have lower weight
+  // (COC convention: it's harder to learn something you're naturally bad at)
+  const skillList = SKILL_DEFS.map(s => ({
+    id: s.id,
+    base: s.base,
+    cap: 99, // Hard cap from occupation: 75%; from interest: 90%
+    current: s.base,
+  }));
+
+  function pickWeighted(list, cap) {
+    // Weight inversely related to base: higher base = higher chance to invest
+    // But minimum weight so every skill has some chance
+    const weights = list.map(s => {
+      const headroom = cap - s.current;
+      if (headroom <= 0) return 0;
+      // Weight: base value (more natural = more likely to invest)
+      return Math.max(1, s.base) * Math.min(1, headroom / 20);
+    });
+    const total = weights.reduce((a, b) => a + b, 0);
+    if (total <= 0) return null;
+    let r = Math.random() * total;
+    for (let i = 0; i < list.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return i;
+    }
+    return list.length - 1;
+  }
+
+  // Allocate occupation points (cap 75%)
+  let occRemaining = occPoints;
+  let safety = 0;
+  while (occRemaining > 0 && safety < 500) {
+    safety++;
+    const idx = pickWeighted(skillList, 75);
+    if (idx === null) break;
+    const sk = skillList[idx];
+    if (sk.current >= 75) continue;
+    sk.current++;
+    occRemaining--;
+  }
+
+  // Allocate interest points (cap 90%, relaxed)
+  let intRemaining = intPoints;
+  safety = 0;
+  while (intRemaining > 0 && safety < 500) {
+    safety++;
+    const idx = pickWeighted(skillList, 90);
+    if (idx === null) break;
+    const sk = skillList[idx];
+    if (sk.current >= 90) continue;
+    sk.current++;
+    intRemaining--;
+  }
+
+  // Write back
+  skillList.forEach(sk => {
+    char.skills[sk.id] = sk.current;
+  });
+
+  saveData();
+  showToast('已按 COC 规则随机分配技能');
+  openSkillCalc(charId);
+}
+
+function skillCalcReset(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  if (!confirm('将所有技能重置为基础值（清空职业/兴趣点数分配）。继续？')) return;
+
+  SKILL_DEFS.forEach(s => {
+    char.skills[s.id] = s.base;
+  });
+
+  saveData();
+  showToast('已还原为基础值');
+  openSkillCalc(charId);
+}
+
+// ============================================
+// OCCUPATION SYSTEM
+// ============================================
+
+/** Return skill IDs eligible for occupation points (includes social/any expansions) */
+function getOccupationSkills(occ) {
+  if (!occ) return [];
+  const results = [];
+  let anyCount = 0, socialCount = 0;
+  occ.skills.forEach(sid => {
+    if (sid === '__any1') anyCount = Math.max(anyCount, 1);
+    else if (sid === '__any2') anyCount = Math.max(anyCount, 2);
+    else if (sid === '__any3') anyCount = Math.max(anyCount, 3);
+    else if (sid === '__any4') anyCount = Math.max(anyCount, 4);
+    else if (sid === '__social1') socialCount = Math.max(socialCount, 1);
+    else if (sid === '__social2') socialCount = Math.max(socialCount, 2);
+    else { if (!results.includes(sid)) results.push(sid); }
+  });
+  if (socialCount > 0) {
+    SKILL_DEFS.filter(s => s.category === 'social').forEach(s => { if (!results.includes(s.id)) results.push(s.id); });
+  }
+  if (anyCount > 0) {
+    SKILL_DEFS.forEach(s => { if (!results.includes(s.id)) results.push(s.id); });
+  }
+  return results;
+}
+
+/** Return only fixed core skill IDs (no social/any expansion — for "本职" tag) */
+function getOccupationCoreSkillIds(occ) {
+  if (!occ) return [];
+  const ids = [];
+  occ.skills.forEach(sid => {
+    if (sid.startsWith('__')) return; // skip all special slots
+    if (!ids.includes(sid)) ids.push(sid);
+  });
+  return ids;
+}
+
+function openOccupationModal(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  state._occCharId = charId;
+  renderOccupationList('');
+  document.getElementById('occSearchInput').value = '';
+  openModal('occupationModal');
+}
+
+function openOccupationModalFromList(charId) {
+  closeModal('charListModal');
+  setTimeout(() => openOccupationModal(charId), 100);
+}
+
+function renderOccupationList(query) {
+  const el = document.getElementById('occList');
+  const q = query.trim().toLowerCase();
+
+  // Group occupations by first character for browsing
+  let list = OCCUPATION_DEFS;
+  if (q) {
+    list = list.filter(o => o.name.includes(q));
+  }
+
+  if (list.length === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--neutral-500);font-style:italic;">未找到匹配的职业</div>';
+    return;
+  }
+
+  // Current character's occupation
+  const story = getCurrentStory();
+  const charId = state._occCharId;
+  const char = story ? story.characters.find(c => c.id === charId) : null;
+  const currentOcc = char ? char.occupation : null;
+
+  el.innerHTML = list.map(occ => {
+    const isActive = currentOcc === occ.id;
+    const skillNames = occ.skills.map(sid => {
+      if (sid.startsWith('__any')) return `[任意×${sid.replace('__any','')}]`;
+      if (sid === '__social1') return '[社交×1]';
+      if (sid === '__social2') return '[社交×2]';
+      const def = SKILL_DEFS.find(d => d.id === sid);
+      return def ? def.name : sid;
+    }).join('、');
+
+    return `
+      <div class="occ-item" style="padding:10px 12px;border:1px solid ${isActive ? 'var(--accent)' : 'var(--muted)'};margin-bottom:6px;cursor:pointer;transition:all 0.2s;background:${isActive ? 'var(--neutral-100)' : 'transparent'}"
+           onclick="selectOccupation('${charId}','${occ.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <span style="font-family:var(--font-sans);font-size:0.85rem;font-weight:600;">${occ.name}</span>
+            ${isActive ? '<span style="margin-left:6px;font-size:0.6rem;color:var(--accent);font-family:var(--font-sans);text-transform:uppercase;letter-spacing:0.08em;">✓ 当前</span>' : ''}
+          </div>
+          <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--neutral-500);">信誉 ${occ.creditRange}</span>
+        </div>
+        <div style="margin-top:4px;font-family:var(--font-mono);font-size:0.6rem;color:var(--neutral-500);">
+          关键: ${occ.keyAttrs.join('/')}
+        </div>
+        <div style="margin-top:2px;font-family:var(--font-sans);font-size:0.65rem;color:var(--neutral-600);">
+          ${skillNames}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function filterOccupations(query) {
+  renderOccupationList(query);
+}
+
+function selectOccupation(charId, occId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  const occ = OCCUPATION_DEFS.find(o => o.id === occId);
+  if (!occ) return;
+
+  // If clicking the same occupation, deselect
+  if (char.occupation === occId) {
+    char.occupation = null;
+    char.occupationSkills = [];
+    showToast('已取消职业选择');
+  } else {
+    char.occupation = occId;
+    char.occupationSkills = getOccupationSkills(occ);
+    showToast(`已设置职业为「${occ.name}」`);
+  }
+
+  saveData();
+  renderOccupationList(document.getElementById('occSearchInput').value || '');
+}
+
+// Modify openSkillCalc to support occupation filtering
+const _origOpenSkillCalc = openSkillCalc;
+openSkillCalc = function(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  const occPoints = char.stats.EDU * 4;
+  const intPoints = char.stats.INT * 2;
+
+  // Calculate used points
+  let usedOcc = 0;
+  SKILL_DEFS.forEach(s => {
+    const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+    const diff = val - s.base;
+    if (diff > 0) usedOcc += diff;
+  });
+  const remaining = occPoints - usedOcc;
+
+  // Get occupation info
+  const occ = char.occupation ? OCCUPATION_DEFS.find(o => o.id === char.occupation) : null;
+  const occSkillIds = char.occupationSkills || []; // for auto-alloc
+  const coreSkillIds = occ ? getOccupationCoreSkillIds(occ) : []; // for "本职" tag only
+  const hasOcc = occ !== null;
+
+  // Build modal body
+  const body = document.getElementById('skillCalcBody');
+  body.innerHTML = `
+    <div data-calc-header>
+      <div style="text-align:center;margin-bottom:12px;">
+        <div style="font-family:var(--font-mono);font-size:0.85rem;">
+          职业点数: <strong data-calc-occ>${occPoints}</strong>
+          <span style="margin:0 8px;color:var(--neutral-400)">|</span>
+          已用: <strong data-calc-used>${usedOcc}</strong>
+          <span style="margin:0 8px;color:var(--neutral-400)">|</span>
+          剩余: <strong data-calc-remaining style="color:${remaining >= 0 ? 'var(--fg)' : 'var(--accent)'}">${remaining}</strong>
+        </div>
+        <div style="font-family:var(--font-sans);font-size:0.6rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--neutral-500);margin-top:4px;">
+          兴趣点数: ${intPoints}（可在技能页自由编辑）
+        </div>
+        <div style="display:flex;gap:6px;justify-content:center;margin-top:8px;">
+          <button onclick="openOccupationModal('${charId}')" style="background:none;border:1px solid ${hasOcc ? 'var(--accent)' : 'var(--border)'};min-height:32px;padding:0 12px;cursor:pointer;color:${hasOcc ? 'var(--accent)' : 'var(--fg)'};font-family:var(--font-sans);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s;">
+            ${hasOcc ? '💼 ' + occ.name : '💼 选择职业'}
+          </button>
+          <button onclick="skillCalcAutoAlloc('${char.id}')" style="background:none;border:1px solid var(--border);min-height:32px;padding:0 12px;cursor:pointer;color:var(--fg);font-family:var(--font-sans);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s;">🎲 随机分配</button>
+          <button onclick="skillCalcReset('${char.id}')" style="background:none;border:1px solid var(--border);min-height:32px;padding:0 12px;cursor:pointer;color:var(--accent);font-family:var(--font-sans);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;transition:all 0.2s;">↺ 还原</button>
+        </div>
+        ${hasOcc ? `<div style="font-family:var(--font-sans);font-size:0.55rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);margin-top:6px;">职业点数仅限本职技能 · 兴趣点数不限</div>` : ''}
+        ${!hasOcc ? `<div style="font-family:var(--font-sans);font-size:0.55rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--neutral-400);margin-top:6px;">未选择职业 — 自由分配模式</div>` : ''}
+      </div>
+    </div>
+    <div data-calc-list style="max-height:300px;overflow-y:auto;">
+      ${SKILL_DEFS.map(s => {
+        const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+        const isOccSkill = hasOcc && coreSkillIds.includes(s.id);
+        const isSocial = s.category === 'social';
+        return `
+          <div data-calc-skill="${s.id}" style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--muted);">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-family:var(--font-sans);font-size:0.75rem;min-width:80px;">${s.name}</span>
+              <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--neutral-500);">基础${s.base}%</span>
+              <span class="calc-value" style="font-family:var(--font-mono);font-size:0.7rem;font-weight:700;">${val}%</span>
+              ${isOccSkill ? '<span style="font-family:var(--font-mono);font-size:0.5rem;color:var(--accent);border:1px solid var(--accent);padding:0 4px;">本职</span>' : ''}
+            </div>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <button onclick="skillCalcAdjust('${char.id}','${s.id}',-5)" style="background:none;border:1px solid var(--border);min-width:28px;min-height:28px;cursor:pointer;color:var(--fg);font-size:0.7rem;">−5</button>
+              <button onclick="skillCalcAdjust('${char.id}','${s.id}',-1)" style="background:none;border:1px solid var(--border);min-width:28px;min-height:28px;cursor:pointer;color:var(--fg);font-size:0.7rem;">−1</button>
+              <button onclick="skillCalcAdjust('${char.id}','${s.id}',1)" style="background:none;border:1px solid var(--border);min-width:28px;min-height:28px;cursor:pointer;color:var(--fg);font-size:0.7rem;">+1</button>
+              <button onclick="skillCalcAdjust('${char.id}','${s.id}',5)" style="background:none;border:1px solid var(--border);min-width:28px;min-height:28px;cursor:pointer;color:var(--fg);font-size:0.7rem;">+5</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+  openModal('skillCalcModal');
+};
+
+// Also update skillCalcAutoAlloc to respect occupation
+const _origAutoAlloc = skillCalcAutoAlloc;
+skillCalcAutoAlloc = function(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  if (!char.occupation) {
+    // No occupation - use old behavior but warn
+    if (!confirm('未选择职业，将分配点到所有技能。建议先选择职业。继续？')) return;
+  }
+
+  if (!confirm('将根据 COC 7th 规则重新随机分配职业点数和兴趣点数。继续？')) return;
+
+  // Reset to base
+  SKILL_DEFS.forEach(s => {
+    char.skills[s.id] = s.base;
+  });
+
+  const occPoints = char.stats.EDU * 4;
+  const intPoints = char.stats.INT * 2;
+
+  // Determine which skills are eligible for occupation points
+  const occSkillIds = char.occupationSkills && char.occupationSkills.length > 0
+    ? char.occupationSkills
+    : SKILL_DEFS.map(s => s.id); // No occupation = all skills
+
+  const skillList = SKILL_DEFS.map(s => ({
+    id: s.id,
+    base: s.base,
+    current: s.base,
+    isOccupational: occSkillIds.includes(s.id),
+  }));
+
+  function pickWeighted(list, cap, filter) {
+    const eligible = list.filter(s => filter(s));
+    if (eligible.length === 0) return null;
+    const weights = eligible.map(s => {
+      const headroom = cap - s.current;
+      if (headroom <= 0) return 0;
+      return Math.max(1, s.base) * Math.min(1, headroom / 20);
+    });
+    const total = weights.reduce((a, b) => a + b, 0);
+    if (total <= 0) return null;
+    let r = Math.random() * total;
+    for (let i = 0; i < eligible.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return eligible[i];
+    }
+    return eligible[eligible.length - 1];
+  }
+
+  // Allocate occupation points (cap 75%) - only to occupational skills
+  let occRemaining = occPoints;
+  let safety = 0;
+  while (occRemaining > 0 && safety < 500) {
+    safety++;
+    const sk = pickWeighted(skillList, 75, s => s.isOccupational);
+    if (!sk) break;
+    if (sk.current >= 75) continue;
+    sk.current++;
+    occRemaining--;
+  }
+
+  // Allocate interest points (cap 90%) - all skills
+  let intRemaining = intPoints;
+  safety = 0;
+  while (intRemaining > 0 && safety < 500) {
+    safety++;
+    const sk = pickWeighted(skillList, 90, () => true);
+    if (!sk) break;
+    if (sk.current >= 90) continue;
+    sk.current++;
+    intRemaining--;
+  }
+
+  skillList.forEach(sk => { char.skills[sk.id] = sk.current; });
+  saveData();
+  showToast('已按 COC 规则随机分配技能');
+  openSkillCalc(charId);
+};
+
+// ============================================
+// SKILL CHECK (separate from attribute check)
+// ============================================
+function openSkillCheckModal() {
+  if (!state.currentStoryId) { showToast('请先进入一个故事'); return; }
+  const story = getCurrentStory();
+
+  // Populate character select
+  const charSelect = document.getElementById('skillCheckChar');
+  if (story && story.characters) {
+    charSelect.innerHTML = '<option value="">-- 选择角色 --</option>' +
+      story.characters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+  }
+
+  // Populate category select
+  const catSelect = document.getElementById('skillCheckCat');
+  catSelect.innerHTML = '<option value="">-- 选择分类 --</option>' +
+    SKILL_CATEGORIES.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+
+  // Clear skill select
+  document.getElementById('skillCheckSkill').innerHTML = '<option value="">-- 先选分类 --</option>';
+  document.getElementById('skillCheckResult').classList.remove('show');
+  openModal('skillCheckModal');
+}
+
+// When character or category changes, update the skill list
+document.addEventListener('change', function(e) {
+  if (e.target.id === 'skillCheckCat' || e.target.id === 'skillCheckChar') {
+    const catId = document.getElementById('skillCheckCat').value;
+    const charId = document.getElementById('skillCheckChar').value;
+    const skillSelect = document.getElementById('skillCheckSkill');
+
+    if (!catId) {
+      skillSelect.innerHTML = '<option value="">-- 先选分类 --</option>';
+      return;
+    }
+
+    const story = getCurrentStory();
+    let catSkills = SKILL_DEFS.filter(s => s.category === catId);
+
+    // If character is selected, show their skill values
+    if (charId && story) {
+      const char = story.characters.find(c => c.id === charId);
+      if (char) {
+        skillSelect.innerHTML = catSkills.map(s => {
+          const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+          return `<option value="${s.id}">${s.name} (${val}%)</option>`;
+        }).join('');
+        return;
+      }
+    }
+
+    skillSelect.innerHTML = catSkills.map(s =>
+      `<option value="${s.id}">${s.name} (基础${s.base}%)</option>`
+    ).join('');
+  }
+});
+
+function doSkillCheck() {
+  const story = getCurrentStory();
+  if (!story || !story.characters || story.characters.length === 0) {
+    showToast('请先添加角色');
+    return;
+  }
+
+  const charId = document.getElementById('skillCheckChar').value;
+  const skillId = document.getElementById('skillCheckSkill').value;
+  if (!charId) { showToast('请选择角色'); return; }
+  if (!skillId) { showToast('请选择技能'); return; }
+
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) { showToast('角色不存在'); return; }
+
+  const skillDef = SKILL_DEFS.find(s => s.id === skillId);
+  if (!skillDef) { showToast('技能不存在'); return; }
+
+  const target = char.skills[skillId] !== undefined ? char.skills[skillId] : skillDef.base;
+  const roll = Math.floor(Math.random() * 100) + 1;
+
+  // Determine success level (same logic as attribute check)
+  let level = '';
+  let isFumble = false;
+  if (roll >= 96 && roll <= 100) {
+    if (target < 50) {
+      level = '大失败';
+      isFumble = true;
+    } else {
+      level = '失败';
+    }
+  } else if (roll <= Math.floor(target / 5)) {
+    level = '极难成功 ✦';
+  } else if (roll <= Math.floor(target / 2)) {
+    level = '困难成功 ✦';
+  } else if (roll <= target) {
+    level = '普通成功';
+  } else {
+    level = '失败';
+  }
+
+  const catLabel = SKILL_CATEGORIES.find(c => c.id === skillDef.category)?.label || '';
+  const skillLabel = `${skillDef.name} ${catLabel}`;
+
+  const resultEl = document.getElementById('skillCheckResult');
+  const valEl = document.getElementById('skillCheckResultValue');
+  const labelEl = document.getElementById('skillCheckResultLabel');
+
+  resultEl.classList.add('show');
+  valEl.textContent = `${roll} / ${target}`;
+  labelEl.textContent = `${char.name} · ${skillDef.name} · ${level}`;
+  labelEl.style.color = isFumble ? 'var(--accent)' : '';
+
+  // Save as message
+  const resultData = {
+    expression: `${char.name} · ${skillDef.name}`,
+    result: roll,
+    detail: `${roll} / ${target}`,
+    checkLevel: '技能: ' + level,
+    total: roll,
+  };
+  story.messages.push({
+    id: generateId(),
+    type: 'roll',
+    charId: null,
+    content: JSON.stringify(resultData),
+    ts: new Date().toISOString(),
+  });
+  story.updatedAt = new Date().toISOString();
+  saveData();
+  renderMessages();
+}
+
+// Add character
+function addCharacter() {
+  const input = document.getElementById('newCharName');
+  const name = input.value.trim();
+  if (!name) { showToast('请输入角色名'); return; }
+
+  const story = getCurrentStory();
+  if (!story) return;
+
+  const colors = ['#CC0000','#0066CC','#339933','#CC6600','#9933CC','#009999','#CC3399','#336699'];
+  const color = colors[story.characters.length % colors.length];
+
+  story.characters.push({
+    id: generateId(),
+    name: name,
+    color: color,
+    stats: generateStats(),
+    skills: initSkills(),
+    occupation: null,
+    occupationSkills: [],
+    ageGroup: '20-39',
+    background: { trait:'', belief:'', importantPerson:'', importantReason:'', preciousPlace:'', preciousItem:'' },
+  });
+
+  story.updatedAt = new Date().toISOString();
+  saveData();
+  input.value = '';
+  closeModal('addCharModal');
+  showToast(`已添加角色「${name}」`);
+  renderChat();
+}
+
+function deleteCharacter(charId) {
+  const story = getCurrentStory();
+  const char = story.characters.find(c => c.id === charId);
+  if (!char) return;
+
+  if (!confirm(`确定要删除角色「${char.name}」吗？`)) return;
+
+  story.characters = story.characters.filter(c => c.id !== charId);
+  if (state.currentCharId === charId) state.currentCharId = null;
+  saveData();
+  closeModal('charListModal');
+  showToast(`已删除角色「${char.name}」`);
+  renderChat();
+}
+
+// Create story modal
+function showCreateStoryModal() {
+  document.getElementById('newStoryTitle').value = '';
+  document.getElementById('newStoryDesc').value = '';
+  openModal('createStoryModal');
+}
+
+function createStory() {
+  const title = document.getElementById('newStoryTitle').value.trim();
+  if (!title) { showToast('请输入故事标题'); return; }
+
+  const story = {
+    id: generateId(),
+    title: title,
+    description: document.getElementById('newStoryDesc').value.trim(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    messages: [],
+    characters: [],
+  };
+
+  state.stories.push(story);
+  saveData();
+  closeModal('createStoryModal');
+  navigateTo('chat', story.id);
+}
+
+// Delete story
+function showDeleteConfirm(storyId) {
+  state.pendingDeleteId = storyId;
+  const story = state.stories.find(s => s.id === storyId);
+  document.getElementById('deleteConfirmText').textContent =
+    `确定要删除「${story ? story.title : '此故事'}」吗？所有消息和角色将永久丢失。`;
+  document.getElementById('deleteConfirmBtn').onclick = confirmDelete;
+  openModal('deleteConfirmModal');
+}
+
+function confirmDelete() {
+  if (state.pendingDeleteId) {
+    state.stories = state.stories.filter(s => s.id !== state.pendingDeleteId);
+    saveData();
+    closeModal('deleteConfirmModal');
+    state.pendingDeleteId = null;
+    showToast('故事已删除');
+    renderHome();
+    if (state.currentStoryId === state.pendingDeleteId) navigateTo('home');
+  }
+}
+
+// ============================================
+// OVERFLOW MENU
+// ============================================
+function toggleOverflowMenu() {
+  document.getElementById('overflowDropdown').classList.toggle('open');
+}
+
+// Close overflow when clicking elsewhere
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.overflow-menu')) {
+    document.getElementById('overflowDropdown')?.classList.remove('open');
+  }
+});
+
+// ============================================
+// EXPORT
+// ============================================
+function getExportStory() {
+  const story = getCurrentStory();
+  if (!story || !story.messages || story.messages.length === 0) {
+    showToast('没有可导出的内容');
+    return null;
+  }
+  return story;
+}
+
+function exportMarkdown() {
+  const story = getExportStory();
+  if (!story) return;
+
+  let md = `# ${story.title}\n\n`;
+  if (story.description) md += `> ${story.description}\n\n`;
+  md += `---\n\n`;
+
+  for (const m of story.messages) {
+    const char = m.charId ? story.characters.find(c => c.id === m.charId) : null;
+    const name = char ? char.name : '旁白';
+    const time = new Date(m.ts).toLocaleString('zh-CN');
+
+    if (m.type === 'roll') {
+      try {
+        const parsed = JSON.parse(m.content);
+        md += `> **🎲 ${name}** (${time}): **${parsed.result}** — ${parsed.detail || parsed.expression}\n\n`;
+      } catch (e) {
+        md += `> **🎲 ${name}** (${time}): ${m.content}\n\n`;
+      }
+    } else {
+      if (char) {
+        md += `**${name}**: ${m.content}\n\n`;
+      } else {
+        md += `${m.content}\n\n`;
+      }
+    }
+  }
+
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  downloadBlob(blob, `${story.title}.md`);
+  showToast('Markdown 已导出');
+}
+
+function exportJSON() {
+  const story = getExportStory();
+  if (!story) return;
+
+  const data = JSON.stringify(story, null, 2);
+  const blob = new Blob([data], { type: 'application/json;charset=utf-8' });
+  downloadBlob(blob, `${story.title}_备份.json`);
+  showToast('JSON 备份已导出');
+}
+
+function exportPNG() {
+  const story = getExportStory();
+  if (!story) return;
+
+  // Check if html2canvas is available, if not load it dynamically
+  if (typeof html2canvas === 'undefined') {
+    showToast('正在加载图片渲染库...');
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    script.onload = () => doExportPNG(story);
+    script.onerror = () => {
+      showToast('无法加载渲染库，请使用 Markdown 或 JSON 导出。连网后重试。');
+    };
+    document.head.appendChild(script);
+  } else {
+    doExportPNG(story);
+  }
+}
+
+function doExportPNG(story) {
+  showToast('正在生成长图...');
+
+  const theme = getTheme();
+  const isLight = theme === 'light';
+  const bg = isLight ? '#F9F9F7' : '#1A1A1A';
+  const fg = isLight ? '#111111' : '#E8E8E4';
+  const accent = isLight ? '#CC0000' : '#FF3333';
+  const rollBg = isLight ? '#F5F0E8' : '#2A2520';
+  const border = isLight ? '#111111' : '#E8E8E4';
+  const muted = isLight ? '#737373' : '#999999';
+
+  const container = document.createElement('div');
+  container.style.cssText = `
+    position: fixed; left: -9999px; top: 0; width: 800px;
+    background: ${bg}; color: ${fg};
+    font-family: 'Lora', Georgia, serif; padding: 48px;
+    z-index: 9999;
+  `;
+
+  let html = `
+    <div style="font-family:'Playfair Display','Times New Roman',serif;font-size:32px;font-weight:900;border-bottom:4px solid ${border};padding-bottom:16px;margin-bottom:32px;letter-spacing:-0.02em;">
+      ${escapeHtml(story.title)}
+    </div>
+  `;
+
+  for (const m of story.messages) {
+    const char = m.charId ? story.characters.find(c => c.id === m.charId) : null;
+    const name = char ? char.name : '旁白';
+
+    if (m.type === 'roll') {
+      try {
+        const parsed = JSON.parse(m.content);
+        html += `
+          <div style="text-align:center;padding:14px 20px;margin:12px 0;border:1px solid ${border};background:${rollBg};font-family:'JetBrains Mono','Courier New',monospace;">
+            <div style="font-size:24px;font-weight:700;color:${accent};">${escapeHtml(String(parsed.result))}</div>
+            <div style="font-size:12px;color:${muted};margin-top:6px;">${escapeHtml(parsed.detail || parsed.expression || '')}</div>
+            ${parsed.checkLevel ? `<div style="display:inline-block;padding:2px 10px;border:1px solid ${border};margin-top:6px;font-size:11px;font-weight:600;text-transform:uppercase;font-family:'Inter',sans-serif;">${escapeHtml(parsed.checkLevel)}</div>` : ''}
+          </div>
+        `;
+      } catch (e) {
+        html += `<div style="text-align:center;padding:10px 0;opacity:0.6;font-family:'JetBrains Mono',monospace;">${escapeHtml(m.content)}</div>`;
+      }
+    } else {
+      if (!char) {
+        html += `<div style="padding:6px 0;line-height:1.9;font-size:15px;">${escapeHtml(m.content)}</div>`;
+      } else {
+        html += `
+          <div style="margin:6px 0;padding-left:14px;border-left:3px solid ${char.color || accent};">
+            <div style="font-family:'Inter','Helvetica Neue',sans-serif;font-size:11px;font-weight:600;text-transform:uppercase;color:${char.color || accent};margin-bottom:3px;letter-spacing:0.05em;">${escapeHtml(name)}</div>
+            <div style="line-height:1.8;font-size:15px;">${escapeHtml(m.content)}</div>
+          </div>
+        `;
+      }
+    }
+  }
+
+  container.innerHTML = html;
+  document.body.appendChild(container);
+
+  // Handle chunking for long content
+  setTimeout(() => {
+    const totalHeight = container.scrollHeight;
+    const maxHeight = 8000; // max canvas height before chunking
+    const chunkSize = 6000;
+    const isLong = totalHeight > maxHeight;
+
+    if (isLong) {
+      showToast('内容较长，将分多张导出...');
+    }
+
+    const renderChunk = (start, height, index, total) => {
+      // Create a clone with only the visible portion
+      const clone = container.cloneNode(true);
+      clone.style.paddingTop = '0';
+      clone.style.paddingBottom = '0';
+      clone.style.position = 'fixed';
+      clone.style.left = '-9999px';
+      clone.style.top = '0';
+      clone.style.height = height + 'px';
+      clone.style.overflow = 'hidden';
+      clone.style.padding = '48px';
+      clone.style.paddingTop = '0';
+      document.body.appendChild(clone);
+
+      html2canvas(clone, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: bg,
+        width: 800,
+        height: Math.min(totalHeight - start + 96, height + 96),
+        windowHeight: totalHeight,
+        y: start,
+        logging: false,
+      }).then(canvas => {
+        document.body.removeChild(clone);
+        const link = document.createElement('a');
+        link.download = isLong ? `${story.title}_第${index}张.png` : `${story.title}_长图.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        if (index < total) {
+          const nextStart = start + chunkSize;
+          const nextHeight = Math.min(chunkSize, totalHeight - nextStart);
+          renderChunk(nextStart, nextHeight, index + 1, total);
+        } else {
+          document.body.removeChild(container);
+          showToast(isLong ? `已导出 ${total} 张长图` : '长图已导出');
+        }
+      }).catch(err => {
+        document.body.removeChild(clone);
+        document.body.removeChild(container);
+        showToast('导出失败: ' + err.message);
+      });
+    };
+
+    if (isLong) {
+      const chunks = Math.ceil(totalHeight / chunkSize);
+      renderChunk(0, chunkSize, 1, chunks);
+    } else {
+      html2canvas(container, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: bg,
+        width: 800,
+        height: totalHeight + 96,
+        logging: false,
+      }).then(canvas => {
+        document.body.removeChild(container);
+        const link = document.createElement('a');
+        link.download = `${story.title}_长图.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('长图已导出');
+      }).catch(err => {
+        document.body.removeChild(container);
+        showToast('导出失败: ' + err.message);
+      });
+    }
+  }, 200);
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ============================================
+// UTILITY
+// ============================================
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function showToast(msg) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 2500);
+}
+
+// ============================================
+// GUIDE
+// ============================================
+function showGuide() {
+  document.getElementById('guideOverlay').classList.add('open');
+}
+
+function closeGuide() {
+  document.getElementById('guideOverlay').classList.remove('open');
+  localStorage.setItem(GUIDE_SEEN_KEY, 'true');
+}
+
+// ============================================
+// INIT
+// ============================================
+function init() {
+  // Theme
+  setTheme(getTheme());
+
+  // Data
+  loadData();
+
+  // Date
+  const today = new Date();
+  document.getElementById('homeDate').textContent =
+    today.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  // Render home
+  renderHome();
+
+  // Show guide on first visit
+  if (!localStorage.getItem(GUIDE_SEEN_KEY)) {
+    setTimeout(showGuide, 300);
+  }
+}
+
+init();
+</script>
+</body>
+</html>

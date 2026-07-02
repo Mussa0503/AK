@@ -1,0 +1,12 @@
+{
+  "name": "ankr-collab-server",
+  "version": "1.0.0",
+  "description": "安科生成器联机协作服务器",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}
