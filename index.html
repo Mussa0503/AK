@@ -378,6 +378,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+/* Only animate NEW messages; pre-existing messages don't replay the animation */
+.message.new-msg {
   animation: msgIn 0.2s ease-out;
 }
 @keyframes msgIn {
@@ -2683,11 +2686,23 @@ function renderChat() {
   updateCurrentCharDisplay();
 }
 
-function renderMessages() {
+function renderMessages(animateNewOnly = false) {
   const story = getCurrentStory();
   if (!story) return;
   const el = document.getElementById('chatMessages');
   const msgs = story.messages || [];
+
+  // Determine which messages to animate
+  const lastSeenId = state._lastRenderedMsgId;
+  const isFirstRender = !lastSeenId;
+  const animateIds = new Set();
+  if (!isFirstRender) {
+    // Animate only messages newer than last seen
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].id === lastSeenId) break;
+      animateIds.add(msgs[i].id);
+    }
+  }
 
   el.innerHTML = msgs.map(m => {
     const isSelf = m.charId === null || m.charId === '__narrator__';
@@ -2699,7 +2714,6 @@ function renderMessages() {
     let bubbleContent = escapeHtml(m.content);
 
     if (isRoll) {
-      // Try to parse roll result
       try {
         const parsed = JSON.parse(m.content);
         if (parsed && parsed.result !== undefined) {
@@ -2719,8 +2733,9 @@ function renderMessages() {
       } catch (e) {}
     }
 
+    const animateClass = animateIds.has(m.id) ? ' new-msg' : '';
     return `
-      <div class="message ${isRoll ? 'roll' : (isSelf ? 'self' : 'other')}">
+      <div class="message ${isRoll ? 'roll' : (isSelf ? 'self' : 'other')}${animateClass}">
         ${!isSelf && char ? `<div class="msg-character" style="color:${char.color || 'var(--accent)'}">${escapeHtml(charName)}</div>` : ''}
         <div class="msg-bubble">${bubbleContent}</div>
         <div class="msg-meta">${time}</div>
@@ -2728,15 +2743,17 @@ function renderMessages() {
     `;
   }).join('');
 
+  // Track last rendered message id
+  if (msgs.length > 0) {
+    state._lastRenderedMsgId = msgs[msgs.length - 1].id;
+  }
+
   // Scroll to bottom (smart: only auto-scroll if user is already at/near bottom)
   const wasAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   el.scrollTop = el.scrollHeight;
-  // If user was scrolled up, schedule a scroll-down after a brief delay
-  // to honor the new message appearing
   if (!wasAtBottom) {
     setTimeout(() => {
-      // Only auto-scroll if user is still at top (didn't manually scroll back to bottom yet)
-      // We respect user's manual scrolling for now; no auto-redirect
+      // respect user's manual scrolling
     }, 100);
   }
 }
