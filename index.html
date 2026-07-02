@@ -1846,7 +1846,8 @@ body {
         </div>
         <div class="char-sheet-footer">
           <button onclick="rerollAllStats()">一键重骰</button>
-          <button onclick="exportCharCard()">导出角色卡</button>
+          <button onclick="exportCharCard()">导出 Markdown</button>
+          <button onclick="exportCharCardPNG()">导出图片</button>
           <button onclick="closeModal('charSheetModal')">关闭</button>
         </div>
       </div>
@@ -3358,6 +3359,311 @@ function exportCharCard() {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
   showToast('角色卡已导出');
+}
+
+function exportCharCardPNG() {
+  const story = getCurrentStory();
+  const name = document.getElementById('sheetCharName').textContent;
+  const char = story.characters.find(c => c.name === name);
+  if (!char) return;
+
+  // Load html2canvas if needed
+  if (typeof html2canvas === 'undefined') {
+    showToast('正在加载图片渲染库...');
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    script.onload = () => doExportCharCardPNG(char);
+    script.onerror = () => showToast('无法加载渲染库，请检查网络连接');
+    document.head.appendChild(script);
+  } else {
+    doExportCharCardPNG(char);
+  }
+}
+
+function doExportCharCardPNG(char) {
+  showToast('正在生成角色卡图片...');
+
+  const adjStats = getAgeAdjustedStats(char);
+  const age = AGE_GROUPS.find(a => a.id === (char.ageGroup || '20-39'));
+  const occ = char.occupation ? OCCUPATION_DEFS.find(o => o.id === char.occupation) : null;
+  const bg = char.background || {};
+  const coreSkillIds = occ ? getOccupationCoreSkillIds(occ) : [];
+
+  const isLight = getTheme() === 'light';
+  const colors = {
+    bg: isLight ? '#FAF8F5' : '#1A1A1A',
+    fg: isLight ? '#1A1A1A' : '#E8E8E4',
+    accent: isLight ? '#AA0000' : '#FF4444',
+    muted: isLight ? '#888' : '#999',
+    border: isLight ? '#1A1A1A' : '#E8E8E4',
+    cardBg: isLight ? '#FFFFFF' : '#222222',
+    lightBg: isLight ? '#F3F1ED' : '#2A2A2A',
+    green: '#2D6A4F',
+  };
+
+  const skin = `
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Lora:ital@0;1&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background:${colors.bg}; color:${colors.fg};
+      font-family:'Inter','Helvetica Neue',sans-serif;
+      width:800px; padding:40px;
+    }
+    .card {
+      background:${colors.cardBg};
+      border:2px solid ${colors.border};
+      padding:36px 40px;
+    }
+    .header {
+      text-align:center;
+      border-bottom:3px double ${colors.border};
+      padding-bottom:20px;
+      margin-bottom:24px;
+    }
+    .header h1 {
+      font-family:'Playfair Display',serif;
+      font-size:36px; font-weight:900;
+      letter-spacing:-0.02em;
+    }
+    .header .sub {
+      font-family:'Lora',serif;
+      font-size:12px; font-style:italic;
+      color:${colors.muted};
+      text-transform:uppercase;
+      letter-spacing:0.15em;
+      margin-top:4px;
+    }
+    .info-bar {
+      display:flex;
+      justify-content:center;
+      gap:24px;
+      margin-top:12px;
+      font-size:13px;
+    }
+    .info-bar span {
+      font-family:'Inter',sans-serif;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.05em;
+    }
+    .info-bar .label { color:${colors.muted}; font-weight:400; }
+    .section-title {
+      font-family:'Playfair Display',serif;
+      font-size:18px; font-weight:700;
+      border-bottom:1px solid ${colors.border};
+      padding-bottom:6px;
+      margin:18px 0 12px;
+      letter-spacing:-0.01em;
+    }
+    .stats-grid {
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap:6px;
+    }
+    .stat-cell {
+      background:${colors.lightBg};
+      text-align:center;
+      padding:8px 4px;
+    }
+    .stat-cell .stat-abbr {
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px; font-weight:700;
+      text-transform:uppercase;
+      color:${colors.muted};
+    }
+    .stat-cell .stat-val {
+      font-family:'JetBrains Mono',monospace;
+      font-size:22px; font-weight:700;
+      margin-top:2px;
+    }
+    .stat-cell .stat-full {
+      font-size:9px;
+      color:${colors.muted};
+    }
+    .derived-row {
+      display:flex;
+      gap:6px;
+      margin-top:6px;
+    }
+    .derived-cell {
+      flex:1;
+      background:${colors.lightBg};
+      text-align:center;
+      padding:6px 4px;
+    }
+    .derived-cell .d-label {
+      font-family:'JetBrains Mono',monospace;
+      font-size:9px; font-weight:700;
+      text-transform:uppercase;
+      color:${colors.muted};
+    }
+    .derived-cell .d-val {
+      font-family:'JetBrains Mono',monospace;
+      font-size:16px; font-weight:700;
+    }
+    .skills-table {
+      width:100%;
+      border-collapse:collapse;
+      font-size:12px;
+    }
+    .skills-table th {
+      font-family:'Inter',sans-serif;
+      font-size:9px; font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.08em;
+      color:${colors.muted};
+      text-align:left;
+      padding:4px 8px;
+      border-bottom:1px solid ${colors.border};
+    }
+    .skills-table td {
+      padding:4px 8px;
+      border-bottom:1px solid ${colors.lightBg};
+      font-family:'JetBrains Mono',monospace;
+      font-size:11px;
+    }
+    .skills-table .sk-name { font-family:'Inter',sans-serif; }
+    .skills-table .sk-occ {
+      color:${colors.accent};
+      font-weight:700;
+    }
+    .skills-table tr:nth-child(even) td { background:${colors.lightBg}; }
+    .bg-section {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:8px;
+      font-size:12px;
+    }
+    .bg-item {
+      padding:6px 8px;
+      border:1px solid ${colors.lightBg};
+    }
+    .bg-item .bg-label {
+      font-size:9px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.05em;
+      color:${colors.muted};
+    }
+    .bg-item .bg-val {
+      margin-top:2px;
+      font-family:'Lora',serif;
+      font-size:13px;
+    }
+    .footer {
+      text-align:center;
+      font-size:9px;
+      color:${colors.muted};
+      font-style:italic;
+      margin-top:20px;
+      padding-top:12px;
+      border-top:1px solid ${colors.lightBg};
+    }
+  `;
+
+  // Build skill rows
+  const skillRows = SKILL_DEFS.map(s => {
+    const val = char.skills[s.id] !== undefined ? char.skills[s.id] : s.base;
+    const isCore = coreSkillIds.includes(s.id);
+    return `
+      <tr>
+        <td class="sk-name ${isCore ? 'sk-occ' : ''}">${s.name}${isCore ? ' ★' : ''}</td>
+        <td style="text-align:right;">${val}%</td>
+        <td style="text-align:right;color:${colors.muted}">${s.base}%</td>
+      </tr>
+    `;
+  }).join('');
+
+  const container = document.createElement('div');
+  container.style.cssText = 'position:fixed;left:-9999px;top:0;z-index:9999;';
+  container.innerHTML = `
+    <style>${skin}</style>
+    <body>
+      <div class="card">
+        <div class="header">
+          <h1>${escapeHtml(char.name)}</h1>
+          <div class="sub">克苏鲁的呼唤 第七版 · 角色卡</div>
+          <div class="info-bar">
+            <span><span class="label">职业</span> ${occ ? occ.name : '未选择'}</span>
+            <span><span class="label">年龄</span> ${age ? age.label : '20-39岁'}</span>
+            ${occ ? `<span><span class="label">信誉</span> ${occ.creditRange}</span>` : ''}
+          </div>
+        </div>
+
+        <div class="section-title">核心属性</div>
+        <div class="stats-grid">
+          ${CORE_STATS.map(s => `
+            <div class="stat-cell">
+              <div class="stat-abbr">${s.id}</div>
+              <div class="stat-val">${adjStats[s.id]}</div>
+              <div class="stat-full">${s.label}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="section-title">衍生属性</div>
+        <div class="derived-row">
+          ${DERIVED_STATS.map(d => `
+            <div class="derived-cell">
+              <div class="d-label">${d.label}</div>
+              <div class="d-val">${d.calc(adjStats, age)}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="section-title">技能</div>
+        <table class="skills-table">
+          <thead>
+            <tr>
+              <th style="width:40%">技能</th>
+              <th style="width:20%;text-align:right">当前</th>
+              <th style="width:20%;text-align:right">基础</th>
+            </tr>
+          </thead>
+          <tbody>${skillRows}</tbody>
+        </table>
+
+        <div class="section-title">背景</div>
+        <div class="bg-section">
+          ${BG_KEYS.map(key => {
+            const def = BACKGROUND_DEFS[key];
+            const val = bg[key] || '—';
+            return `
+              <div class="bg-item">
+                <div class="bg-label">${def.label}</div>
+                <div class="bg-val">${escapeHtml(val)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="footer">
+          由 安科生成器 生成 · COC 7th
+        </div>
+      </div>
+    </body>
+  `;
+
+  document.body.appendChild(container);
+
+  html2canvas(container.querySelector('.card'), {
+    scale: 2,
+    useCORS: true,
+    backgroundColor: colors.cardBg,
+    logging: false,
+    width: 720,
+    windowWidth: 800,
+  }).then(canvas => {
+    const link = document.createElement('a');
+    link.download = `${char.name}_角色卡.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    document.body.removeChild(container);
+    showToast('角色卡图片已导出');
+  }).catch(err => {
+    document.body.removeChild(container);
+    showToast('导出失败: ' + err.message);
+  });
 }
 
 function exportAllCharCards() {
