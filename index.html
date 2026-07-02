@@ -2084,6 +2084,13 @@ function wsConnect(url) {
 
   ws.onopen = () => {
     wsConnected = true;
+    // Immediately upload local state to server
+    try {
+      ws.send(JSON.stringify({
+        type: 'sync',
+        data: { stories: state.stories },
+      }));
+    } catch (e) {}
     showToast('已连接到联机服务器');
     updateWsUI();
   };
@@ -2136,7 +2143,19 @@ function handleWsMessage(msg) {
         if (currentPage) {
           const pageId = currentPage.id;
           if (pageId === 'page-home') renderHome();
-          else if (pageId === 'page-chat') renderChat();
+          else if (pageId === 'page-chat') {
+            // Check if current story still exists in updated data
+            const storyStillExists = state.stories.some(s => s.id === state.currentStoryId);
+            if (storyStillExists) {
+              renderChat();
+            } else {
+              // Current story was deleted by someone else, go home
+              navigateTo('home');
+            }
+          }
+        }
+        if (msg.type === 'init') {
+          showToast('已获取联机数据，点击故事进入房间');
         }
       }
       break;
@@ -2154,20 +2173,21 @@ function promptWsConnect() {
 }
 
 function updateWsUI(count, players) {
-  const btn = document.getElementById('wsToggleBtn');
-  if (!btn) return;
-  if (wsConnected) {
-    const c = count !== undefined ? count : (ws ? 1 : 0);
-    btn.textContent = `🟢 ${c}人`;
-    btn.title = `已连接 · ${players ? players.join(', ') : ''}`;
-    btn.style.color = 'var(--fg)';
-  } else if (ws) {
-    btn.textContent = '🟡 连接中...';
-    btn.style.color = 'var(--neutral-500)';
-  } else {
-    btn.textContent = '⚪ 联机';
-    btn.style.color = 'var(--neutral-500)';
-  }
+  // Update all ws toggle buttons on the page
+  document.querySelectorAll('#wsToggleBtn').forEach(btn => {
+    if (wsConnected) {
+      const c = count !== undefined ? count : (ws ? 1 : 0);
+      btn.textContent = `🟢 ${c}人`;
+      btn.title = `已连接 · ${players ? players.join(', ') : ''}`;
+      btn.style.color = 'var(--fg)';
+    } else if (ws) {
+      btn.textContent = '🟡 连接中...';
+      btn.style.color = 'var(--neutral-500)';
+    } else {
+      btn.textContent = '⚪ 联机';
+      btn.style.color = 'var(--neutral-500)';
+    }
+  });
 }
 
 // Stats definitions for COC 7th
