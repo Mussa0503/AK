@@ -2748,14 +2748,11 @@ function renderMessages(animateNewOnly = false) {
     state._lastRenderedMsgId = msgs[msgs.length - 1].id;
   }
 
-  // Scroll to bottom (smart: only auto-scroll if user is already at/near bottom)
-  const wasAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-  el.scrollTop = el.scrollHeight;
-  if (!wasAtBottom) {
-    setTimeout(() => {
-      // respect user's manual scrolling
-    }, 100);
-  }
+  // Always scroll to bottom so user sees new messages
+  // Use requestAnimationFrame to wait for browser to finish DOM layout
+  requestAnimationFrame(() => {
+    el.scrollTop = el.scrollHeight;
+  });
 }
 
 function updateCurrentCharDisplay() {
