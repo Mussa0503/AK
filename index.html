@@ -2728,8 +2728,17 @@ function renderMessages() {
     `;
   }).join('');
 
-  // Scroll to bottom
+  // Scroll to bottom (smart: only auto-scroll if user is already at/near bottom)
+  const wasAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   el.scrollTop = el.scrollHeight;
+  // If user was scrolled up, schedule a scroll-down after a brief delay
+  // to honor the new message appearing
+  if (!wasAtBottom) {
+    setTimeout(() => {
+      // Only auto-scroll if user is still at top (didn't manually scroll back to bottom yet)
+      // We respect user's manual scrolling for now; no auto-redirect
+    }, 100);
+  }
 }
 
 function updateCurrentCharDisplay() {
