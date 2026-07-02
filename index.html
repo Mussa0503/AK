@@ -3578,11 +3578,11 @@ function doExportCharCardPNG(char) {
   }).join('');
 
   const container = document.createElement('div');
-  container.style.cssText = 'position:fixed;left:-9999px;top:0;z-index:9999;';
+  container.style.cssText = 'position:fixed;left:-9999px;top:0;z-index:9999;width:720px;';
   container.innerHTML = `
     <style>${skin}</style>
-    <body>
-      <div class="card">
+    <body style="width:720px;padding:0;">
+      <div class="card" style="width:720px;">
         <div class="header">
           <h1>${escapeHtml(char.name)}</h1>
           <div class="sub">克苏鲁的呼唤 第七版 · 角色卡</div>
@@ -3640,32 +3640,32 @@ function doExportCharCardPNG(char) {
 
   document.body.appendChild(container);
 
-  html2canvas(container.querySelector('.card'), {
-    scale: 2,
-    useCORS: true,
-    backgroundColor: colors.cardBg,
-    logging: false,
-    width: 720,
-    windowWidth: 800,
-    onclone: (clonedDoc) => {
-      // Force web fonts to load before snapshot
-      const styleEl = clonedDoc.createElement('style');
-      styleEl.textContent = `
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Lora:ital@0;1&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap');
-      `;
-      clonedDoc.head.appendChild(styleEl);
-    }
-  }).then(canvas => {
-    // Combine into a tall image
-    const link = document.createElement('a');
-    link.download = `${char.name}_角色卡.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    document.body.removeChild(container);
-    showToast('角色卡图片已导出');
-  }).catch(err => {
-    document.body.removeChild(container);
-    showToast('导出失败: ' + err.message);
+  // Give browser a frame to lay out, then snapshot
+  requestAnimationFrame(() => {
+    const card = container.querySelector('.card');
+    const fullHeight = card.scrollHeight;
+    const fullWidth = card.scrollWidth;
+
+    html2canvas(card, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: colors.cardBg,
+      logging: false,
+      width: fullWidth,
+      height: fullHeight,
+      windowWidth: fullWidth + 40,
+      windowHeight: fullHeight + 40,
+    }).then(canvas => {
+      const link = document.createElement('a');
+      link.download = `${char.name}_角色卡.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      document.body.removeChild(container);
+      showToast('角色卡图片已导出');
+    }).catch(err => {
+      document.body.removeChild(container);
+      showToast('导出失败: ' + err.message);
+    });
   });
 }
 
